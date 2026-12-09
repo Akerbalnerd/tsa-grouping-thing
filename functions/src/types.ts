@@ -8,6 +8,9 @@ export interface EventDoc {
 	maxTeamSize: number;
 	perChapter: number;
 	points?: number;
+	deadline?: string;
+	/** Lock team creation automatically once `deadline` passes. */
+	lockTeamCreationAtDeadline?: boolean;
 	description?: string;
 	locked?: boolean;
 	onlineSubmissions?: boolean;
@@ -80,6 +83,7 @@ export interface UserDoc {
 	eventsLocked?: boolean;
 	lockRooming?: boolean;
 	duesPaid?: boolean;
+	lookingForTeam?: string[];
 }
 
 export interface SettingsDoc {

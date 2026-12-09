@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { allUsersCollection } from '$lib/stores';
+	import { statsMembers } from '$lib/stores';
 	import { barX, plot } from '@observablehq/plot';
 
 	let graph = $state<HTMLDivElement>();
 
 	$effect(() => {
-		if ($allUsersCollection.length > 0) {
+		if ($statsMembers.length > 0) {
 			let firstChar = 'A'.codePointAt(0) ?? 0;
-			const data = $allUsersCollection
+			const data = $statsMembers
 				.filter((e) => e.events.length)
 				.reduce(
 					(acc, curr) =>

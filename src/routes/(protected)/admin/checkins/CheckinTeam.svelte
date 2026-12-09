@@ -1,14 +1,13 @@
 <script lang="ts">
+	import { updateTeam } from '$lib/team-updates';
 	import { resolveName } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Label } from '$lib/components/ui/label';
 	import * as Select from '$lib/components/ui/select';
 	import { Textarea } from '$lib/components/ui/textarea';
-	import { db } from '$lib/firebase';
-	import { allUsersCollection, user } from '$lib/stores';
+	import { allUsersCollection } from '$lib/stores';
 	import type { EventDoc, Team } from '$lib/types';
-	import { doc, updateDoc } from 'firebase/firestore';
 	import { hideEmpty } from './state';
 
 	let {
@@ -68,11 +67,8 @@
 					type="single"
 					bind:value={markedComplete}
 					onValueChange={async (value) => {
-						team.checkInComplete = value === 'Yes';
-
-						await updateDoc(doc(db, 'events', event.event ?? ''), {
-							teams: event.teams,
-							lastUpdatedBy: $user?.email ?? '',
+						await updateTeam(event.event, team.id, (team) => {
+							team.checkInComplete = value === 'Yes';
 						});
 					}}
 				>
@@ -105,11 +101,8 @@
 					type="single"
 					bind:value={selectedPreparationLevel}
 					onValueChange={async (value) => {
-						team.preparationLevel = value;
-
-						await updateDoc(doc(db, 'events', event.event ?? ''), {
-							teams: event.teams,
-							lastUpdatedBy: $user?.email ?? '',
+						await updateTeam(event.event, team.id, (team) => {
+							team.preparationLevel = value;
 						});
 					}}
 				>
@@ -146,11 +139,8 @@
 		<Card.Footer>
 			<Button
 				onclick={async () => {
-					team.preparationLevelDescription = preparationLevelDescription;
-
-					await updateDoc(doc(db, 'events', event.event ?? ''), {
-						teams: event.teams,
-						lastUpdatedBy: $user?.email ?? '',
+					await updateTeam(event.event, team.id, (team) => {
+						team.preparationLevelDescription = preparationLevelDescription;
 					});
 				}}
 			>

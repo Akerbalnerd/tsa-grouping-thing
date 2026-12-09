@@ -1,21 +1,16 @@
-import type { EventDoc, UserDoc } from '$lib/types';
+import type { EventDoc } from '$lib/types';
 
 export const eventError = (
 	event: string,
 	events: EventDoc[],
-	users: UserDoc[],
+	users: { events: string[] }[],
 ): 'errorNotEnough' | 'errorTooMany' | 'warning' | false => {
 	const eventInfo = events.find((d) => d.event === event);
 	if (!eventInfo) return false;
 	const eventData = events
 		.map((e) => ({
 			...e,
-			members: (users.filter((m) => m.events.includes(e.event)) ?? []).map(
-				(m) => ({
-					name: m.name,
-					email: m.email,
-				}),
-			),
+			members: users.filter((m) => m.events.includes(e.event)),
 		}))
 		.toSorted((a, b) => a.event.localeCompare(b.event));
 	const eventStats = eventData.find((e) => e.event === event);

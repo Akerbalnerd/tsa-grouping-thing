@@ -7,6 +7,9 @@
 	import { probationReasons } from '$lib/probation';
 	import { settings, userDoc } from '$lib/stores';
 	import type { EventDoc } from '$lib/types';
+	import { Button } from '$lib/components/ui/button';
+	import { downloadIcs } from '$lib/ics';
+	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
 
 	let {
@@ -20,6 +23,15 @@
 	} = $props();
 
 	type Todo = { text: string; href?: string };
+
+	let myUpcomingDeadlines = $derived(
+		events.filter(
+			(e) =>
+				$userDoc?.events?.includes(e.event) &&
+				e.deadline &&
+				daysUntil(e.deadline) > 0,
+		),
+	);
 
 	let probation = $derived(probationReasons($userDoc, events, $settings));
 
@@ -114,6 +126,18 @@
 				<p class="flex items-center gap-2">
 					<CircleCheck class="size-5 text-green-600" /> You're all set for now.
 				</p>
+			{/if}
+			{#if myUpcomingDeadlines.length > 0}
+				<Button
+					variant="outline"
+					size="sm"
+					class="mt-3"
+					onclick={() => downloadIcs(myUpcomingDeadlines)}
+				>
+					<CalendarPlus /> Add my {myUpcomingDeadlines.length === 1
+						? 'deadline'
+						: `${myUpcomingDeadlines.length} deadlines`} to my calendar
+				</Button>
 			{/if}
 		</Card.Content>
 	</Card.Root>

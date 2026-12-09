@@ -98,6 +98,14 @@ export const touchTeam = (team: Team, email: string) => {
 	team.lastUpdatedTime = Timestamp.now();
 };
 
+/** Escapes text (like names people typed) before putting it in an email. */
+export const escapeHtml = (s: string) =>
+	s
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;');
+
 const EMAIL_FOOTER =
 	'<br /><br />- JHS TSA Board<br />Please do not reply to this email; it comes from an unmonitored email address.';
 

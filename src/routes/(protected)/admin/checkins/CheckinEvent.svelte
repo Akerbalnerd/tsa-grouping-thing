@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { updateEventTeams, withoutCheckIn } from '$lib/team-updates';
 	import { disableOnClick } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
@@ -59,19 +60,9 @@
 				return;
 			}
 
-			await updateDoc(doc(db, `events/${event.event}`), {
-				teams: event.teams.map((team) => {
-					const {
-						checkInComplete: _,
-						checkInSubmittedBy: __,
-						checkInSubmittedTime: ___,
-						preparationLevel: ____,
-						preparationLevelDescription: _____,
-						...restTeam
-					} = team;
-					return restTeam;
-				}),
-			} satisfies Partial<EventDoc>);
+			await updateEventTeams(event.event, (event) => {
+				event.teams = event.teams.map((t) => withoutCheckIn(t));
+			});
 			updater++;
 		})}
 	>

@@ -2,7 +2,13 @@ import { HttpsError, onCall } from 'firebase-functions/https';
 import { db } from './firebase.js';
 import { MIN_POINTS } from './probation.js';
 import { EventDoc, SettingsDoc, UserDoc } from './types.js';
-import { getAuthUser, isAdmin, logFunctionCall, sendMail } from './utils.js';
+import {
+	escapeHtml,
+	getAuthUser,
+	isAdmin,
+	logFunctionCall,
+	sendMail,
+} from './utils.js';
 
 export type ReminderOptions = {
 	/** Remind members under the minimum event points. */
@@ -16,9 +22,6 @@ export type ReminderOptions = {
 	/** Just count who would get an email; send nothing. */
 	dryRun?: boolean;
 };
-
-const escapeHtml = (s: string) =>
-	s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /**
  * Emails each selected member one personal reminder listing what they still

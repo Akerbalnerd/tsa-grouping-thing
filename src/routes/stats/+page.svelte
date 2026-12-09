@@ -3,7 +3,7 @@
 	import { MIN_POINTS } from '$lib/constants';
 	import { totalEventPoints } from '$lib/event-points';
 	import { db } from '$lib/firebase';
-	import { allUsersCollection, userDoc } from '$lib/stores';
+	import { statsMembers, userDoc } from '$lib/stores';
 	import type { EventDoc } from '$lib/types';
 	import { barX, plot, rectY } from '@observablehq/plot';
 	import { collectionStore } from 'sveltefire';
@@ -27,14 +27,14 @@
 		totalEventPoints(eventNames, $events);
 
 	$effect(() => {
-		if ($allUsersCollection.length > 0 && $events.length > 0) {
+		if ($statsMembers.length > 0 && $events.length > 0) {
 			const activeEvents = $events.filter(
 				(event) => !['*Rooming', '*Cardboard Boat'].includes(event.event),
 			);
 			const activeEventNames = new Set(
 				activeEvents.map((event) => event.event),
 			);
-			const eventCounts = $allUsersCollection
+			const eventCounts = $statsMembers
 				.filter((u) => u.events)
 				.reduce((acc, curr) => {
 					acc.push(...curr.events);
@@ -79,7 +79,7 @@
 							const error = eventError(
 								d.name,
 								$events,
-								$allUsersCollection.filter((e) => e.events),
+								$statsMembers.filter((e) => e.events),
 							);
 							return error === 'errorNotEnough'
 								? colors.blue[500]
@@ -118,7 +118,7 @@
 	$effect(() => {
 		if ($events.length === 0) return;
 
-		const pointTotals = $allUsersCollection
+		const pointTotals = $statsMembers
 			.filter((user) => user.completedIntakeForm)
 			.map((user) => userPoints(user.events));
 		const nonZeroPointTotals = pointTotals.filter((total) => total > 0);
@@ -181,18 +181,18 @@
 
 <div class="mt-6">
 	<p>
-		Total members with event points: {$allUsersCollection.filter(
+		Total members with event points: {$statsMembers.filter(
 			(u) => userPoints(u.events) > 0 && u.completedIntakeForm,
 		).length}
 	</p>
 	{#if $userDoc.admin}
 		<p>
-			Members with at least {MIN_POINTS} event points: {$allUsersCollection.filter(
+			Members with at least {MIN_POINTS} event points: {$statsMembers.filter(
 				(u) => userPoints(u.events) >= MIN_POINTS && u.completedIntakeForm,
 			).length}
 		</p>
 		<p>
-			Members below {MIN_POINTS} event points: {$allUsersCollection.filter(
+			Members below {MIN_POINTS} event points: {$statsMembers.filter(
 				(u) => userPoints(u.events) < MIN_POINTS && u.completedIntakeForm,
 			).length}
 		</p>
@@ -201,7 +201,7 @@
 			Events requiring eliminations: {$events.reduce(
 				(acc, e) =>
 					e.teams.length > e.perChapter ||
-					$allUsersCollection.filter((u) => u.events.includes(e.event)).length /
+					$statsMembers.filter((u) => u.events.includes(e.event)).length /
 						e.maxTeamSize >
 						e.perChapter
 						? acc + 1

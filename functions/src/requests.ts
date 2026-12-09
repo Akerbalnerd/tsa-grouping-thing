@@ -2,6 +2,7 @@ import { HttpsError, onCall } from 'firebase-functions/https';
 import { assertNotOnProbation } from './probation.js';
 import { BasicUser } from './types.js';
 import {
+	escapeHtml,
 	findTeamOf,
 	getAuthUser,
 	getUser,
@@ -53,9 +54,9 @@ export const sendRequest = onCall<{ event: string; teamId: string }, Success>(
 		await sendMail(
 			recipients,
 			'New TSA team request',
-			`${userToName(user) || 'Someone'} has requested to join your team for ${
-				event.event
-			}. Please go to the <a href="https://teaming.jhstsa.org">team creation wizard</a> to accept or deny the request.`,
+			`${escapeHtml(userToName(user) || 'Someone')} has requested to join your team for ${escapeHtml(
+				event.event,
+			)}. Please go to the <a href="https://teaming.jhstsa.org">team creation wizard</a> to accept or deny the request.`,
 		);
 		await logFunctionCall('sendRequest', user, data);
 
@@ -115,7 +116,7 @@ export const sendRequestApproval = onCall<RequestDecision, Success>(
 		await sendMail(
 			data.userEmail,
 			`${event.event} team request approved`,
-			`Your request to join ${joinNames(previousMembers)}'s team for ${event.event} has been approved.`,
+			`Your request to join ${escapeHtml(joinNames(previousMembers))}'s team for ${escapeHtml(event.event)} has been approved.`,
 		);
 		await logFunctionCall('sendRequestApproval', user, data);
 
@@ -156,7 +157,7 @@ export const sendRequestDenial = onCall<RequestDecision, Success>(
 		await sendMail(
 			data.userEmail,
 			`${event.event} team request denied`,
-			`Your request to join ${joinNames(members)}'s team for ${event.event} has been denied. Please contact them for more information.`,
+			`Your request to join ${escapeHtml(joinNames(members))}'s team for ${escapeHtml(event.event)} has been denied. Please contact them for more information.`,
 		);
 		await logFunctionCall('sendRequestDenial', user, data);
 

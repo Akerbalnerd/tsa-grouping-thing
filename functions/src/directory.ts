@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { onDocumentWritten } from 'firebase-functions/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
@@ -20,9 +21,71 @@ export interface DirectoryEntry {
 	events: string[];
 	gender?: string;
 	lockRooming?: boolean;
+	/** Events this member wants a team for. */
+	lookingForTeam?: string[];
 }
 
 const directoryRef = () => db.doc('directory/members');
+const statsRef = () => db.doc('stats/members');
+
+/**
+ * The Stats page only needs anonymous facts about each member. Members
+ * can't read each other's profiles, so this doc holds just those facts,
+ * keyed by a hash of the email instead of the email itself:
+ *
+ *   stats/members = { members: { [hash]: StatsEntry } }
+ */
+export interface StatsEntry {
+	events: string[];
+	completedIntakeForm: boolean;
+	grade?: number;
+	gender?: string;
+	demographic?: string;
+	tShirtSize?: string;
+	foundBy?: string;
+	/** First letter only. */
+	firstName?: string;
+	/** First letter only. */
+	lastName?: string;
+}
+
+const statsKey = (email: string) =>
+	createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 20);
+
+const definedOnly = <T extends object>(obj: T): T =>
+	Object.fromEntries(
+		Object.entries(obj).filter(([, v]) => v !== undefined && v !== ''),
+	) as T;
+
+export const toStatsEntry = (user: UserDoc): StatsEntry =>
+	definedOnly({
+		events: user.events ?? [],
+		completedIntakeForm: !!user.completedIntakeForm,
+		grade: user.grade,
+		gender: user.gender,
+		demographic: user.demographic,
+		tShirtSize: user.tShirtSize,
+		foundBy: user.foundBy,
+		firstName: user.firstName?.trim().charAt(0).toUpperCase() || undefined,
+		lastName: user.lastName?.trim().charAt(0).toUpperCase() || undefined,
+	});
+
+/** Replaces one member's entry in a map doc, creating the doc if needed. */
+const setEntry = async (
+	ref: FirebaseFirestore.DocumentReference,
+	key: string,
+	value: object | null,
+) => {
+	try {
+		await ref.update(
+			new FieldPath('members', key),
+			value ?? FieldValue.delete(),
+		);
+	} catch (error) {
+		if ((error as { code?: number }).code !== 5 /* NOT_FOUND */) throw error;
+		if (value) await ref.set({ members: { [key]: value } }, { merge: true });
+	}
+};
 
 /** Same display name rule as the client used to compute from full profiles. */
 export const toDirectoryEntry = (user: UserDoc): DirectoryEntry => {
@@ -39,6 +102,9 @@ export const toDirectoryEntry = (user: UserDoc): DirectoryEntry => {
 		events: user.events ?? [],
 		...(user.gender ? { gender: user.gender } : {}),
 		...(user.lockRooming ? { lockRooming: true } : {}),
+		...(user.lookingForTeam?.length
+			? { lookingForTeam: user.lookingForTeam }
+			: {}),
 	};
 };
 
@@ -50,36 +116,17 @@ export const syncMemberDirectory = onDocumentWritten(
 		const before = change.data?.before.data() as UserDoc | undefined;
 		const after = change.data?.after.data() as UserDoc | undefined;
 
-		if (!after) {
-			await directoryRef()
-				.update(new FieldPath('members', email), FieldValue.delete())
-				.catch(() => {
-					// No directory yet, so nothing to remove.
-				});
-			return;
-		}
+		const same = (a: unknown, b: unknown) =>
+			JSON.stringify(a) === JSON.stringify(b);
+		const entry = after ? toDirectoryEntry(after) : null;
+		const stats = after ? toStatsEntry(after) : null;
 
-		const entry = toDirectoryEntry(after);
-		// Most profile edits (uid, T-shirt size, IDs...) don't touch these
-		// fields, so skip the write when nothing visible changed.
-		if (
-			before &&
-			JSON.stringify(toDirectoryEntry(before)) === JSON.stringify(entry)
-		) {
-			return;
+		// Most profile edits (uid, IDs...) change neither doc, so skip those.
+		if (!before || !after || !same(toDirectoryEntry(before), entry)) {
+			await setEntry(directoryRef(), email, entry);
 		}
-
-		// update() with a FieldPath keeps the email (which has dots) as one key
-		// and replaces only this member's entry.
-		try {
-			await directoryRef().update(new FieldPath('members', email), entry);
-		} catch (error) {
-			if ((error as { code?: number }).code !== 5 /* NOT_FOUND */) throw error;
-			// First member ever: create the doc.
-			await directoryRef().set(
-				{ members: { [email]: entry } },
-				{ merge: true },
-			);
+		if (!before || !after || !same(toStatsEntry(before), stats)) {
+			await setEntry(statsRef(), statsKey(email), stats);
 		}
 	},
 );
@@ -96,13 +143,19 @@ export const rebuildMemberDirectory = onCall(
 		}
 
 		const users = await db.collection('users').get();
-		const members = Object.fromEntries(
-			users.docs.map((doc) => [
-				doc.id,
-				toDirectoryEntry(doc.data() as UserDoc),
-			]),
+		const all = users.docs.map(
+			(doc) => [doc.id, doc.data() as UserDoc] as const,
 		);
-		await directoryRef().set({ members });
+		await directoryRef().set({
+			members: Object.fromEntries(
+				all.map(([email, user]) => [email, toDirectoryEntry(user)]),
+			),
+		});
+		await statsRef().set({
+			members: Object.fromEntries(
+				all.map(([email, user]) => [statsKey(email), toStatsEntry(user)]),
+			),
+		});
 
 		return { rebuilt: users.size };
 	},

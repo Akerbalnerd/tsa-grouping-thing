@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { updateEventTeams, withoutCheckIn } from '$lib/team-updates';
 	import { disableOnClick } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
@@ -9,8 +10,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { searchEvents } from '$lib/search';
 	import { allUsersCollection, eventsCollection } from '$lib/stores';
-	import type { EventDoc } from '$lib/types';
-	import { collection, getDocs, updateDoc } from 'firebase/firestore';
+	import { collection, getDocs } from 'firebase/firestore';
 	import CheckinEvent from './CheckinEvent.svelte';
 	import { hideEmpty } from './state';
 
@@ -61,23 +61,10 @@
 			}
 
 			const events = await getDocs(collection(db, 'events'));
-
 			for (const event of events.docs) {
-				const data = event.data() as EventDoc;
-
-				data.teams = data.teams.map((team) => {
-					const {
-						checkInComplete: _,
-						checkInSubmittedBy: __,
-						checkInSubmittedTime: ___,
-						preparationLevel: ____,
-						preparationLevelDescription: _____,
-						...restTeam
-					} = team;
-					return restTeam;
+				await updateEventTeams(event.id, (event) => {
+					event.teams = event.teams.map((t) => withoutCheckIn(t));
 				});
-
-				await updateDoc(event.ref, { ...data });
 			}
 
 			updater++;

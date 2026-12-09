@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { updateEventTeams, updateTeam } from '$lib/team-updates';
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import SimpleTooltip from '$lib/SimpleTooltip.svelte';
 	import StorageMetadata from '$lib/StorageMetadata.svelte';
@@ -17,7 +18,7 @@
 		POINT_OF_CONTACT_EMAIL,
 		POINT_OF_CONTACT_NAME,
 	} from '$lib/constants';
-	import { db, storage } from '$lib/firebase';
+	import { storage } from '$lib/firebase';
 	import { md } from '$lib/md';
 	import { allUsersCollection, settings, user, userDoc } from '$lib/stores';
 	import type { EventDoc, Team } from '$lib/types';
@@ -34,7 +35,6 @@
 	import UserPlus from '@lucide/svelte/icons/user-plus';
 	import X from '@lucide/svelte/icons/x';
 	import confetti from 'canvas-confetti';
-	import { Timestamp, doc, updateDoc } from 'firebase/firestore';
 	import {
 		deleteObject,
 		ref,
@@ -210,16 +210,8 @@
 								onclick={async () => {
 									const el = document.querySelector('#teamNumber');
 									if (el instanceof HTMLInputElement) {
-										await updateDoc(doc(db, 'events', event.event ?? ''), {
-											teams: event.teams.map((t) =>
-												t.id === team.id
-													? {
-															...t,
-															teamNumber: el.valueAsNumber,
-														}
-													: t,
-											),
-											lastUpdatedBy: $user?.email ?? '',
+										await updateTeam(event.event, team.id, (team) => {
+											team.teamNumber = el.valueAsNumber;
 										});
 										teamDialogOpen = false;
 									}
@@ -245,10 +237,8 @@
 						))
 					)
 						return;
-					event.teams = event.teams.filter((t) => t !== team);
-					await updateDoc(doc(db, 'events', event.event ?? ''), {
-						teams: event.teams,
-						lastUpdatedBy: $user?.email ?? '',
+					await updateEventTeams(event.event, (event) => {
+						event.teams = event.teams.filter((t) => t.id !== team.id);
 					});
 				}}
 			>
@@ -296,19 +286,13 @@
 									</button>
 									<Button
 										onclick={async () => {
-											team.members.push({
-												name: person.name,
-												email: person.email,
-											});
-											team.lastUpdatedBy = $user?.email ?? '';
-											team.lastUpdatedTime = new Timestamp(
-												Date.now() / 1000,
-												0,
-											);
-
-											await updateDoc(doc(db, 'events', event.event ?? ''), {
-												teams: event.teams,
-												lastUpdatedBy: $user?.email ?? '',
+											await updateTeam(event.event, team.id, (team) => {
+												if (team.members.some((m) => m.email === person.email))
+													return;
+												team.members.push({
+													name: person.name,
+													email: person.email,
+												});
 											});
 											confetti();
 
@@ -347,12 +331,8 @@
 							<Dialog.Title>Manage team captain</Dialog.Title>
 							<Button
 								onclick={async () => {
-									team.teamCaptain = '';
-									team.lastUpdatedBy = $user?.email ?? '';
-									team.lastUpdatedTime = Timestamp.now();
-									await updateDoc(doc(db, 'events', event.event ?? ''), {
-										teams: event.teams,
-										lastUpdatedBy: $user?.email ?? '',
+									await updateTeam(event.event, team.id, (team) => {
+										team.teamCaptain = '';
 									});
 								}}
 							>
@@ -364,19 +344,9 @@
 										<div class="flex items-center justify-center">
 											<button
 												onclick={async () => {
-													team.teamCaptain = teamMember?.email ?? '';
-													team.lastUpdatedBy = $user?.email ?? '';
-													team.lastUpdatedTime = new Timestamp(
-														Date.now() / 1000,
-														0,
-													);
-													await updateDoc(
-														doc(db, 'events', event.event ?? ''),
-														{
-															teams: event.teams,
-															lastUpdatedBy: $user?.email ?? '',
-														},
-													);
+													await updateTeam(event.event, team.id, (team) => {
+														team.teamCaptain = teamMember?.email ?? '';
+													});
 												}}
 											>
 												{resolveName(teamMember, $allUsersCollection)}
@@ -402,12 +372,8 @@
 				<Label class="flex flex-row items-center gap-2">
 					<Switch
 						onCheckedChange={async (checked) => {
-							team.locked = checked;
-							team.lastUpdatedBy = $user?.email ?? '';
-							team.lastUpdatedTime = Timestamp.now();
-							await updateDoc(doc(db, 'events', event.event ?? ''), {
-								teams: event.teams,
-								lastUpdatedBy: $user?.email ?? '',
+							await updateTeam(event.event, team.id, (team) => {
+								team.locked = checked;
 							});
 						}}
 						checked={team.locked ?? false}
@@ -419,12 +385,8 @@
 				<Label class="flex flex-row items-center gap-2">
 					<Switch
 						onCheckedChange={async (checked) => {
-							team.random = checked;
-							team.lastUpdatedBy = $user?.email ?? '';
-							team.lastUpdatedTime = Timestamp.now();
-							await updateDoc(doc(db, 'events', event.event ?? ''), {
-								teams: event.teams,
-								lastUpdatedBy: $user?.email ?? '',
+							await updateTeam(event.event, team.id, (team) => {
+								team.random = checked;
 							});
 						}}
 						checked={team.random ?? false}
@@ -621,18 +583,18 @@
 								</button>
 								<Button
 									onclick={async () => {
-										team.members.push({
-											name: resolveName(request, $allUsersCollection),
-											email: request.email,
-										});
-										team.lastUpdatedBy = $user?.email ?? '';
-										team.lastUpdatedTime = Timestamp.now();
-										team.requests = team.requests?.filter(
-											(r) => r.email !== request.email,
-										);
-										await updateDoc(doc(db, 'events', event.event ?? ''), {
-											teams: event.teams,
-											lastUpdatedBy: $user?.email ?? '',
+										await updateTeam(event.event, team.id, (team) => {
+											if (
+												!team.members.some((m) => m.email === request.email)
+											) {
+												team.members.push({
+													name: resolveName(request, $allUsersCollection),
+													email: request.email,
+												});
+											}
+											team.requests = team.requests?.filter(
+												(r) => r.email !== request.email,
+											);
 										});
 										confetti();
 
@@ -649,14 +611,10 @@
 									class="h-5"
 									variant="ghost"
 									onclick={async () => {
-										team.requests = team.requests?.filter(
-											(r) => r.email !== request.email,
-										);
-										team.lastUpdatedBy = $user?.email ?? '';
-										team.lastUpdatedTime = Timestamp.now();
-										await updateDoc(doc(db, 'events', event.event ?? ''), {
-											teams: event.teams,
-											lastUpdatedBy: $user?.email ?? '',
+										await updateTeam(event.event, team.id, (team) => {
+											team.requests = team.requests?.filter(
+												(r) => r.email !== request.email,
+											);
 										});
 									}}
 								>
@@ -700,25 +658,15 @@
 											</button>
 											<Button
 												onclick={async () => {
-													team.requests = [
-														...(team.requests ?? []),
-														{
-															name: person.name,
-															email: person.email,
-														},
-													];
-													team.lastUpdatedBy = $user?.email ?? '';
-													team.lastUpdatedTime = new Timestamp(
-														Date.now() / 1000,
-														0,
-													);
-													await updateDoc(
-														doc(db, 'events', event.event ?? ''),
-														{
-															teams: event.teams,
-															lastUpdatedBy: $user?.email ?? '',
-														},
-													);
+													await updateTeam(event.event, team.id, (team) => {
+														team.requests = [
+															...(team.requests ?? []),
+															{
+																name: person.name,
+																email: person.email,
+															},
+														];
+													});
 
 													confetti();
 
@@ -906,16 +854,10 @@
 						class="h-5"
 						variant="ghost"
 						onclick={async () => {
-							team.members.splice(
-								team.members.findIndex(
-									(e) => e.email === (teamMember?.email ?? ''),
-								),
-								1,
-							);
-							team.lastUpdatedBy = $user?.email ?? '';
-							await updateDoc(doc(db, 'events', event.event ?? ''), {
-								teams: event.teams,
-								lastUpdatedBy: $user?.email ?? '',
+							await updateTeam(event.event, team.id, (team) => {
+								team.members = team.members.filter(
+									(e) => e.email !== (teamMember?.email ?? ''),
+								);
 							});
 						}}
 					>

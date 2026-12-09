@@ -6,7 +6,7 @@
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import { db } from '$lib/firebase';
 	import { createTeam, leaveTeam } from '$lib/functions';
-	import { user, userDoc } from '$lib/stores';
+	import { memberDirectory, user, userDoc } from '$lib/stores';
 	import type { EventDoc } from '$lib/types';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { doc, Timestamp, updateDoc } from 'firebase/firestore';
@@ -18,6 +18,12 @@
 	}: { event: EventDoc; eventMap: Record<string, boolean> } = $props();
 
 	let updater = $state(0);
+	// How full the event is: people signed up vs. the most it can take.
+	let signedUp = $derived(
+		$memberDirectory.filter((m) => m.events.includes(event.event)).length,
+	);
+	let capacity = $derived(event.perChapter * event.maxTeamSize);
+	let spotsLeft = $derived(Math.max(capacity - signedUp, 0));
 	let optimisticChecked = $state<boolean | null>(null);
 	let isSaving = $state(false);
 	let checked = $derived(optimisticChecked ?? eventMap[event.event]);
@@ -146,6 +152,23 @@
 				<span>{event.event}</span>
 			</Label>
 			<Badge variant="secondary">{event.points}</Badge>
+			{#if capacity > 0 && $memberDirectory.length > 0 && !event.event.startsWith('*')}
+				<span
+					class="text-xs whitespace-nowrap {spotsLeft === 0
+						? 'text-red-600 dark:text-red-400'
+						: spotsLeft <= event.maxTeamSize
+							? 'text-amber-600 dark:text-amber-400'
+							: 'text-muted-foreground'}"
+					title="{signedUp} signed up; room for {capacity} ({event.perChapter} {event.perChapter ===
+					1
+						? 'team'
+						: 'teams'} of up to {event.maxTeamSize})"
+				>
+					{signedUp} signed up · {spotsLeft === 0
+						? 'full'
+						: `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+				</span>
+			{/if}
 		</div>
 		{#if event.locked}
 			<Lock />

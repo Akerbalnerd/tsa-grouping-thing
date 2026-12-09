@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HistoryDialog from './HistoryDialog.svelte';
+	import { updateEventTeams } from '$lib/team-updates';
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import { humanDate, resolveName, timeUntil } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
@@ -245,6 +246,20 @@
 								class="datetime-input w-full pr-10"
 							/>
 						</div>
+						<Label class="flex flex-row items-center gap-2">
+							<Switch
+								checked={event.lockTeamCreationAtDeadline ?? false}
+								disabled={!event.deadline}
+								onCheckedChange={async (checked) => {
+									event.lockTeamCreationAtDeadline = checked;
+									await updateDoc(doc(db, 'events', event.event), {
+										lockTeamCreationAtDeadline: checked,
+										lastUpdatedBy: $user?.email ?? '',
+									});
+								}}
+							/>
+							Lock team creation automatically at the deadline (Pacific time)
+						</Label>
 						<Label class="flex w-full flex-col items-start gap-1.5">
 							<span>Event Lead (optional)</span>
 							<select
@@ -753,10 +768,8 @@
 		{#if event.maxTeamSize > 1 && event.event !== '*Cardboard Boat'}
 			<Button
 				onclick={async () => {
-					event.teams.sort((a, b) => a.teamNumber - b.teamNumber);
-					await updateDoc(doc(db, 'events', event.event ?? ''), {
-						teams: event.teams,
-						lastUpdatedBy: $user?.email ?? '',
+					await updateEventTeams(event.event, (event) => {
+						event.teams.sort((a, b) => a.teamNumber - b.teamNumber);
 					});
 				}}
 			>
@@ -798,20 +811,18 @@
 	<Card.Footer class="space-x-2">
 		<Button
 			onclick={async () => {
-				let lowestNotTaken = 1;
-				while (event.teams.some((t) => t.teamNumber === lowestNotTaken)) {
-					lowestNotTaken++;
-				}
-
-				event.teams.push({
-					members: [],
-					lastUpdatedBy: $user?.email ?? '',
-					id: crypto.randomUUID(),
-					teamNumber: lowestNotTaken,
-				});
-				await updateDoc(doc(db, 'events', event.event ?? ''), {
-					teams: event.teams,
-					lastUpdatedBy: $user?.email ?? '',
+				const id = crypto.randomUUID();
+				await updateEventTeams(event.event, (event) => {
+					let lowestNotTaken = 1;
+					while (event.teams.some((t) => t.teamNumber === lowestNotTaken)) {
+						lowestNotTaken++;
+					}
+					event.teams.push({
+						members: [],
+						lastUpdatedBy: $user?.email ?? '',
+						id,
+						teamNumber: lowestNotTaken,
+					});
 				});
 			}}
 			class="mt-4"
@@ -821,28 +832,29 @@
 		{#if event.maxTeamSize === 1 && event.teams.reduce((acc, curr) => acc + curr.members.length, 0) < event.members.length}
 			<Button
 				variant="outline"
-				onclick={() => {
-					for (const member of event.members) {
-						if (
-							!event.teams.some((t) =>
-								t.members.find((m) => m.email === member.email),
-							)
-						) {
-							let lowestNotTaken = 1;
-							while (event.teams.some((t) => t.teamNumber === lowestNotTaken)) {
-								lowestNotTaken++;
+				onclick={async () => {
+					const members = event.members;
+					await updateEventTeams(event.event, (fresh) => {
+						for (const member of members) {
+							if (
+								!fresh.teams.some((t) =>
+									t.members.find((m) => m.email === member.email),
+								)
+							) {
+								let lowestNotTaken = 1;
+								while (
+									fresh.teams.some((t) => t.teamNumber === lowestNotTaken)
+								) {
+									lowestNotTaken++;
+								}
+								fresh.teams.push({
+									members: [member],
+									lastUpdatedBy: $user?.email ?? '',
+									id: crypto.randomUUID(),
+									teamNumber: lowestNotTaken,
+								});
 							}
-							event.teams.push({
-								members: [member],
-								lastUpdatedBy: $user?.email ?? '',
-								id: crypto.randomUUID(),
-								teamNumber: lowestNotTaken,
-							});
 						}
-					}
-					updateDoc(doc(db, 'events', event.event ?? ''), {
-						teams: event.teams,
-						lastUpdatedBy: $user?.email ?? '',
 					});
 				}}
 			>

@@ -14,6 +14,7 @@
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import Download from '@lucide/svelte/icons/download';
+	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import NotebookText from '@lucide/svelte/icons/notebook-text';
 	import Paintbrush from '@lucide/svelte/icons/paintbrush';
@@ -47,6 +48,11 @@
 		},
 	];
 	const adminNavItems = [
+		{
+			title: 'Overview',
+			href: '/admin/overview',
+			icon: LayoutDashboard,
+		},
 		{
 			title: 'Teams',
 			href: '/admin',

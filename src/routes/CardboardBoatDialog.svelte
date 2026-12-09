@@ -1,15 +1,14 @@
 <script lang="ts">
+	import { updateTeam } from '$lib/team-updates';
 	import { disableOnClick } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { db } from '$lib/firebase';
 	import { editCardboardBoatTeamName } from '$lib/functions';
 	import { userDoc } from '$lib/stores';
 	import type { EventDoc } from '$lib/types';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import { doc, updateDoc } from 'firebase/firestore';
 	import { toast } from 'svelte-sonner';
 
 	let { teamId, event }: { teamId: string; event: EventDoc } = $props();
@@ -36,19 +35,14 @@
 			<Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>
 			<Button
 				{@attach disableOnClick(async () => {
-					if ($userDoc.admin) {
-						const team = event.teams.find((team) => team.id === teamId);
-						if (!team) return;
-						team.teamName = teamName;
-						await updateDoc(doc(db, `events/${event.event}`), {
-							teams: event.teams,
-						});
-					} else {
-						await editCardboardBoatTeamName({
-							name: teamName,
-							teamId: teamId,
-						}).catch(toast.error);
-					}
+					await ($userDoc.admin
+						? updateTeam(event.event, teamId, (team) => {
+								team.teamName = teamName;
+							})
+						: editCardboardBoatTeamName({
+								name: teamName,
+								teamId: teamId,
+							}).catch(toast.error));
 
 					open = false;
 				})}

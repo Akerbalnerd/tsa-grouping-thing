@@ -12,6 +12,8 @@ export interface EventDoc {
 	perChapter: number;
 	description?: string;
 	deadline?: string;
+	/** Lock team creation automatically once `deadline` passes. */
+	lockTeamCreationAtDeadline?: boolean;
 	eventLead?: string;
 	locked?: boolean;
 	onlineSubmissions?: boolean;
@@ -94,6 +96,8 @@ export interface UserDoc {
 	participantID?: string;
 	/** Set by admins once the member's TSA dues are paid. */
 	duesPaid?: boolean;
+	/** Events this member wants a team for (shown to others). */
+	lookingForTeam?: string[];
 }
 
 export interface SettingsDoc {
@@ -119,4 +123,21 @@ export interface DirectoryMember {
 	events: string[];
 	gender?: string;
 	lockRooming?: boolean;
+	/** Events this member wants a team for. */
+	lookingForTeam?: string[];
+}
+
+/** One anonymous member in `stats/members` (see functions/src/directory.ts). */
+export interface StatsMember {
+	events: string[];
+	completedIntakeForm: boolean;
+	grade?: number;
+	gender?: string;
+	demographic?: string;
+	tShirtSize?: string;
+	foundBy?: string;
+	/** First letter only. */
+	firstName?: string;
+	/** First letter only. */
+	lastName?: string;
 }

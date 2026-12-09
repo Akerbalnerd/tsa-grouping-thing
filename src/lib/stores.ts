@@ -5,7 +5,13 @@ import { persisted } from 'svelte-persisted-store';
 import { derived, get, type Readable } from 'svelte/store';
 import { collectionStore, docStore, userStore } from 'sveltefire';
 import { analytics, auth, db } from './firebase';
-import type { DirectoryMember, EventDoc, SettingsDoc, UserDoc } from './types';
+import type {
+	DirectoryMember,
+	EventDoc,
+	SettingsDoc,
+	StatsMember,
+	UserDoc,
+} from './types';
 
 /** Developer accounts that shouldn't show up in member lists. */
 const HIDDEN_EMAILS = new Set([
@@ -36,6 +42,11 @@ export let allUsersCollection: Readable<UserDoc[]>;
  * Use this on member-facing pages instead of `allUsersCollection`.
  */
 export let memberDirectory: Readable<DirectoryMember[]>;
+/**
+ * Anonymous facts about every member (events, grade, gender, T-shirt...)
+ * for the Stats page, from `stats/members`. Names are first letters only.
+ */
+export let statsMembers: Readable<StatsMember[]>;
 export let eventsCollection: ReturnType<typeof collectionStore<EventDoc>>;
 export let settings: ReturnType<typeof docStore<SettingsDoc>>;
 export const profilePhoto = persisted('profile-photo', '');
@@ -88,6 +99,16 @@ user.subscribe(async ($u) => {
 				);
 			},
 			[],
+		);
+		statsMembers = derived(
+			docStore<{ members: Record<string, StatsMember> }>(
+				db,
+				'stats/members',
+			) as Readable<
+				{ members: Record<string, StatsMember> } | null | undefined
+			>,
+			($stats) => Object.values($stats?.members ?? {}),
+			[] as StatsMember[],
 		);
 		eventsCollection = collectionStore<EventDoc>(db, 'events');
 		settings = docStore<SettingsDoc>(db, 'settings/settings', {

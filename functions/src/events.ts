@@ -3,11 +3,14 @@ import { HttpsError, onCall } from 'firebase-functions/https';
 import { assertNotOnProbation } from './probation.js';
 import { EventDoc, Team } from './types.js';
 import {
+	escapeHtml,
 	findTeamOf,
 	getAuthUser,
 	getUser,
 	isMemberOf,
+	joinNames,
 	logFunctionCall,
+	sendMail,
 	touchTeam,
 	updateEvent,
 	userToName,
@@ -63,6 +66,7 @@ export const addTeamMember = onCall<
 	const { user: newUser } = await getUser(data.userEmail);
 	await assertNotOnProbation(newUser, userToName(newUser));
 
+	let teammates: string[] = [];
 	await updateEvent(data.event, (event) => {
 		const team = requireOwnUnlockedTeam(event, user.email);
 		if (isMemberOf(team, data.userEmail)) {
@@ -76,10 +80,23 @@ export const addTeamMember = onCall<
 			throw new HttpsError('failed-precondition', 'Team is at capacity');
 		}
 
+		teammates = team.members.map((m) => m.name);
 		team.members.push({ name: userToName(newUser), email: newUser.email });
 		touchTeam(team, user.email);
 	});
 
+	const others = teammates.filter((name) => name !== userToName(user));
+	await sendMail(
+		newUser.email,
+		`You were added to a ${data.event} team`,
+		`${escapeHtml(userToName(user))} added you to their team for ${escapeHtml(
+			data.event,
+		)}${
+			others.length
+				? ` (also with ${escapeHtml(joinNames(others.map((name) => ({ name, email: '' }))))})`
+				: ''
+		}. See your team on the <a href="https://teaming.jhstsa.org">team creation wizard</a>.`,
+	);
 	await logFunctionCall('addTeamMember', user, data);
 	return { success: true };
 });

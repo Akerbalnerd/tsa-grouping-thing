@@ -8,6 +8,7 @@
 	import type { EventData, EventDoc, Team } from '$lib/types';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import { toast } from 'svelte-sonner';
+	import LookingForTeam from './LookingForTeam.svelte';
 	import TeamCard from './TeamCard.svelte';
 
 	let { event, eventData }: { event: EventDoc; eventData: EventData[] } =
@@ -144,6 +145,10 @@
 				This event is locked, likely due to eliminations. If this doesn't seem
 				correct, contact a JHS TSA board member.
 			</p>
+		{/if}
+
+		{#if event.maxTeamSize > 1 && !event.locked}
+			<LookingForTeam {event} />
 		{/if}
 
 		{@const usersTeam = event.teams.find((t) =>

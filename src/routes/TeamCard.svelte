@@ -183,7 +183,13 @@
 							),
 						),
 			)
-			.toSorted((a, b) => a.name.localeCompare(b.name))
+			.toSorted(
+				(a, b) =>
+					// People looking for a team first, then by name.
+					Number(!!b.lookingForTeam?.includes(event.event)) -
+						Number(!!a.lookingForTeam?.includes(event.event)) ||
+					a.name.localeCompare(b.name),
+			)
 			.filter((user) => !user.lockRooming);
 </script>
 
@@ -304,6 +310,12 @@
 													}}
 												>
 													{person.name}
+													{#if person.lookingForTeam?.includes(event.event)}
+														<span
+															class="ml-1 rounded bg-green-200 px-1 text-xs text-green-900 dark:bg-green-900 dark:text-green-100"
+															>looking</span
+														>
+													{/if}
 													<Button
 														{@attach disableOnClick(async () => {
 															await addMemberToTeam(person)
