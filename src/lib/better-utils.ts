@@ -160,3 +160,33 @@ export const humanDate = (dateString: string): string => {
 		day: 'numeric',
 	});
 };
+
+/**
+ * "in 3 days", "in 5 hours", "2 days ago"... for deadline countdowns.
+ * Returns '' for an empty or invalid date.
+ */
+export const timeUntil = (dateString: string | undefined, now = Date.now()) => {
+	if (!dateString) return '';
+	const target = new Date(dateString).getTime();
+	if (Number.isNaN(target)) return '';
+	const diff = target - now;
+	const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+	const minutes = Math.round(diff / 60_000);
+	if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute');
+	const hours = Math.round(diff / 3_600_000);
+	if (Math.abs(hours) < 48) return rtf.format(hours, 'hour');
+	return rtf.format(Math.round(diff / 86_400_000), 'day');
+};
+
+/** Whole days until a date (negative once it has passed). */
+export const daysUntil = (dateString: string, now = Date.now()) =>
+	(new Date(dateString).getTime() - now) / 86_400_000;
+
+/** Splits text into plain parts and http(s) links, for rendering safely. */
+export const linkify = (text: string): { text: string; href?: string }[] =>
+	text
+		.split(/(https?:\/\/[^\s<>"]+)/g)
+		.filter(Boolean)
+		.map((part) =>
+			/^https?:\/\//.test(part) ? { text: part, href: part } : { text: part },
+		);

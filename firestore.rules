@@ -14,12 +14,13 @@ service cloud.firestore {
       allow create: if
         request.auth != null &&
         user == request.auth.token.email &&
-        !('admin' in request.resource.data);
+        !('admin' in request.resource.data) &&
+        !('duesPaid' in request.resource.data);
       allow update: if
         request.auth != null &&
         (isAdmin() ||
           (user == request.auth.token.email &&
-            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admin'])));
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['admin', 'duesPaid'])));
       allow delete: if isAdmin();
     }
     match /events/{event} {
@@ -37,6 +38,11 @@ service cloud.firestore {
       allow write: if
         request.auth != null &&
         isAdmin();
+    }
+    match /events/{event}/history/{change} {
+      // Previous versions of an event's teams, saved by recordTeamHistory.
+      allow read: if isAdmin();
+      allow write: if false;
     }
     match /directory/{doc} {
       // A slim list of members (name, events, gender) kept by the

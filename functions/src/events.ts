@@ -1,5 +1,6 @@
 import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
+import { assertNotOnProbation } from './probation.js';
 import { EventDoc, Team } from './types.js';
 import {
 	findTeamOf,
@@ -60,6 +61,7 @@ export const addTeamMember = onCall<
 >({ region: 'us-west1' }, async ({ auth, data }) => {
 	const { user } = await getAuthUser(auth);
 	const { user: newUser } = await getUser(data.userEmail);
+	await assertNotOnProbation(newUser, userToName(newUser));
 
 	await updateEvent(data.event, (event) => {
 		const team = requireOwnUnlockedTeam(event, user.email);
@@ -114,6 +116,7 @@ export const createTeam = onCall<{ event: string }, Success>(
 	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
+		await assertNotOnProbation(user);
 
 		await updateEvent(data.event, (event) => {
 			if (event.locked) {
@@ -181,5 +184,40 @@ export const editCardboardBoatTeamName = onCall<
 	if (changed) {
 		await logFunctionCall('editCardboardBoatTeamName', user, data);
 	}
+	return { success: true };
+});
+
+const MAX_NOTES_LENGTH = 1000;
+
+export const editTeamNotes = onCall<
+	{ event: string; teamId: string; notes: string },
+	Success
+>({ region: 'us-west1' }, async ({ auth, data }) => {
+	const { user } = await getAuthUser(auth);
+	const notes = (data.notes ?? '').trim();
+	if (notes.length > MAX_NOTES_LENGTH) {
+		throw new HttpsError(
+			'invalid-argument',
+			`Notes can be at most ${MAX_NOTES_LENGTH} characters.`,
+		);
+	}
+
+	let changed = false;
+	await updateEvent(data.event, (event) => {
+		const team = event.teams.find((t) => t.id === data.teamId);
+		if (!team || !isMemberOf(team, user.email)) {
+			throw new HttpsError(
+				'permission-denied',
+				'Only members of this team can edit its notes.',
+			);
+		}
+		changed = (team.notes ?? '') !== notes;
+		if (!changed) return false;
+		team.notes = notes;
+		touchTeam(team, user.email);
+		return true;
+	});
+
+	if (changed) await logFunctionCall('editTeamNotes', user, data);
 	return { success: true };
 });

@@ -21,6 +21,7 @@
 	import { md } from '$lib/md';
 	import { allUsersCollection, settings, user, userDoc } from '$lib/stores';
 	import type { EventDoc, Team } from '$lib/types';
+	import TeamNotes from '../../TeamNotes.svelte';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Crown from '@lucide/svelte/icons/crown';
 	import FileUp from '@lucide/svelte/icons/file-up';
@@ -868,6 +869,7 @@
 				</Collapsible.Content>
 			</Collapsible.Root>
 		</div>
+		<TeamNotes {event} {team} canEdit={false} />
 		<ul>
 			{#each team.members as teamMember (teamMember.email)}
 				<li

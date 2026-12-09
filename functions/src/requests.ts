@@ -1,4 +1,5 @@
 import { HttpsError, onCall } from 'firebase-functions/https';
+import { assertNotOnProbation } from './probation.js';
 import { BasicUser } from './types.js';
 import {
 	findTeamOf,
@@ -20,6 +21,7 @@ export const sendRequest = onCall<{ event: string; teamId: string }, Success>(
 	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
+		await assertNotOnProbation(user);
 
 		let recipients: string[] = [];
 		const event = await updateEvent(data.event, (event) => {
@@ -68,6 +70,7 @@ export const sendRequestApproval = onCall<RequestDecision, Success>(
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
 		const { user: approvedUser } = await getUser(data.userEmail);
+		await assertNotOnProbation(approvedUser, userToName(approvedUser));
 
 		let previousMembers: BasicUser[] = [];
 		const event = await updateEvent(data.event, (event) => {

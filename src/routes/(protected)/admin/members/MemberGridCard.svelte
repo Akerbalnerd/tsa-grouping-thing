@@ -12,7 +12,9 @@
 	import { totalEventPoints } from '$lib/event-points';
 	import { auth, db } from '$lib/firebase';
 	import { setAdminRole } from '$lib/functions';
-	import { eventsCollection, user as userStore } from '$lib/stores';
+	import { Badge } from '$lib/components/ui/badge';
+	import { probationReasons } from '$lib/probation';
+	import { eventsCollection, settings, user as userStore } from '$lib/stores';
 	import type { UserDoc } from '$lib/types';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import CircleHelp from '@lucide/svelte/icons/circle-help';
@@ -28,6 +30,9 @@
 		nationalId: user.nationalId,
 		washingtonId: user.washingtonId,
 	});
+	let probation = $derived(
+		probationReasons(user, $eventsCollection, $settings),
+	);
 	let selectedPoints = $derived(
 		totalEventPoints(user.events, $eventsCollection),
 	);
@@ -65,6 +70,13 @@
 		</Card.Title>
 		<Card.Description>
 			<a href="mailto:{user.email}" class="underline">{user.email}</a>
+			{#if probation.length}
+				<div class="mt-1">
+					<Badge variant="destructive" title={probation.join(' ')}>
+						Probation
+					</Badge>
+				</div>
+			{/if}
 		</Card.Description>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
@@ -124,6 +136,19 @@
 					</Popover.Content>
 				</Popover.Root>
 			</Label>
+		</div>
+		<div class="flex items-center space-x-2">
+			<Switch
+				id="{hash}dues-paid"
+				checked={user.duesPaid ?? false}
+				onCheckedChange={async (e) => {
+					await updateDoc(doc(db, 'users', user.email), {
+						duesPaid: e,
+						lastUpdatedBy: $userStore?.email ?? '',
+					});
+				}}
+			/>
+			<Label for="{hash}dues-paid">TSA dues paid</Label>
 		</div>
 		<div class="flex items-center space-x-2">
 			<Switch

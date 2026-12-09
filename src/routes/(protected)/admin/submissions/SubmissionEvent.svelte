@@ -5,7 +5,7 @@
 	import { db, storage } from '$lib/firebase';
 	import { md } from '$lib/md';
 	import { settings, user } from '$lib/stores';
-	import type { EventDoc } from '$lib/types';
+	import type { EventDoc, Team } from '$lib/types';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import { doc, updateDoc } from 'firebase/firestore';
 	import { getBlob, listAll, ref } from 'firebase/storage';
@@ -14,9 +14,21 @@
 
 	let {
 		event,
+		teams = event.teams,
 	}: {
 		event: EventDoc;
+		/** The teams to show (search may narrow them down). */
+		teams?: Team[];
 	} = $props();
+
+	// How many files each team has submitted, reported by SubmissionTeam.
+	let fileCounts = $state<Record<string, number>>({});
+	let submittedCount = $derived(
+		event.teams.filter((t) => (fileCounts[t.id] ?? 0) > 0).length,
+	);
+	let countsLoaded = $derived(
+		event.teams.every((t) => fileCounts[t.id] !== undefined),
+	);
 
 	let count = $state(0);
 </script>
@@ -26,6 +38,18 @@
 		class="mb-4 scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight transition-colors first:mt-0"
 	>
 		{event.event}
+		{#if event.teams.length > 0 && countsLoaded}
+			<span
+				class={[
+					'ml-2 align-middle text-base font-normal',
+					submittedCount < event.teams.length
+						? 'text-red-600 dark:text-red-400'
+						: 'text-green-700 dark:text-green-400',
+				]}
+			>
+				{submittedCount}/{event.teams.length} teams submitted
+			</span>
+		{/if}
 	</h2>
 	{#if event.submissionDescription}
 		<div>
@@ -122,8 +146,12 @@
 		class="grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-2 lg:items-start xl:grid-cols-3"
 	>
 		{#key count}
-			{#each event.teams as team (team.id)}
-				<SubmissionTeam {team} {event} />
+			{#each teams as team (team.id)}
+				<SubmissionTeam
+					{team}
+					{event}
+					onFileCount={(n) => (fileCounts[team.id] = n)}
+				/>
 			{:else}
 				<p>No teams</p>
 			{/each}

@@ -20,6 +20,7 @@
 	import { toast } from 'svelte-sonner';
 	import Copyable from './Copyable.svelte';
 	import EventCard from './EventCard.svelte';
+	import TodoCard from './TodoCard.svelte';
 
 	let alertEl = $state<HTMLDivElement>();
 	// Keep this listener local to the page. The event sign-up page uses the same
@@ -194,6 +195,11 @@
 		</Alert.Description>
 	</Alert.Root> -->
 
+	<TodoCard
+		events={$events}
+		pendingRequests={requests.reduce((n, r) => n + r.requests.length, 0)}
+	/>
+
 	{#if eventsWithCheckIn.length > 0}
 		<Alert.Root variant="destructive" class="mb-4">
 			<Alert.Title class="text-2xl font-bold">
@@ -214,7 +220,7 @@
 	{/if}
 
 	{#if requests.length}
-		<div class="w-full">
+		<div class="w-full" id="requests">
 			<h3 class="my-4 scroll-m-20 text-2xl font-semibold tracking-tight">
 				Manage Requests
 			</h3>

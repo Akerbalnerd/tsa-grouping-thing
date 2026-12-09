@@ -80,3 +80,24 @@ export const setAdminRole = httpsCallable<
 	{ email: string; admin: boolean },
 	BasicResponse
 >(functions, 'setAdminRole');
+
+export const sendReminderEmails = httpsCallable<
+	{
+		underPoints?: boolean;
+		noTeam?: boolean;
+		unpaidDues?: boolean;
+		note?: string;
+		dryRun?: boolean;
+	},
+	{ recipients: number; sent: boolean }
+>(functions, 'sendReminderEmails');
+
+export const editTeamNotes = httpsCallable<
+	{ event: string; teamId: string; notes: string },
+	BasicResponse
+>(functions, 'editTeamNotes');
+
+export const restoreTeams = httpsCallable<
+	{ event: string; historyId: string },
+	BasicResponse
+>(functions, 'restoreTeams');

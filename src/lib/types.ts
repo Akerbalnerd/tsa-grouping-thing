@@ -51,6 +51,8 @@ export interface Team {
 	id: ReturnType<typeof crypto.randomUUID>;
 	cardboardBoatOnlyPeopleInBoat?: BasicUser[];
 	teamName?: string;
+	/** Free-form notes for the team, e.g. a Discord link or meeting time. */
+	notes?: string;
 	checkInComplete?: boolean;
 	preparationLevel?: string;
 	preparationLevelDescription?: string;
@@ -90,6 +92,8 @@ export interface UserDoc {
 	lockRooming?: boolean;
 	lastUpdatedBy?: string;
 	participantID?: string;
+	/** Set by admins once the member's TSA dues are paid. */
+	duesPaid?: boolean;
 }
 
 export interface SettingsDoc {
@@ -98,6 +102,10 @@ export interface SettingsDoc {
 	openAIAPIKey: string;
 	lockAccounts: boolean;
 	chapterId: string;
+	/** When on, members without `duesPaid` are on probation. */
+	trackDues?: boolean;
+	/** When on, members on probation can't create or join teams. */
+	probationBlocksTeams?: boolean;
 }
 
 export interface EventData extends EventDoc {

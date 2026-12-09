@@ -8,7 +8,9 @@
 	import { MIN_POINTS } from '$lib/constants';
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import { db } from '$lib/firebase';
-	import { allUsersCollection, settings } from '$lib/stores';
+	import { probationReasons } from '$lib/probation';
+	import { allUsersCollection, eventsCollection, settings } from '$lib/stores';
+	import { toast } from 'svelte-sonner';
 	import type { UserDoc } from '$lib/types';
 	import CircleHelp from '@lucide/svelte/icons/circle-help';
 	import Download from '@lucide/svelte/icons/download';
@@ -17,15 +19,55 @@
 		collection,
 		deleteDoc,
 		deleteField,
+		doc,
 		getDocs,
 		updateDoc,
 	} from 'firebase/firestore';
 	import { watch } from 'runed';
 	import MemberGridCard from './MemberGridCard.svelte';
+	import ReminderDialog from './ReminderDialog.svelte';
 	import { search } from './search.svelte';
 	import TableView from './TableView.svelte';
 
 	let hidePeopleWithoutEvents = $state(false);
+	let probationOnly = $state(false);
+	let duesFileInput = $state<HTMLInputElement>();
+
+	/**
+	 * Marks members as paid from a CSV/text file: every email address found
+	 * anywhere in the file counts, so an export from any system works.
+	 */
+	const importDuesFile = async (file: File) => {
+		const emails = new Set(
+			[...(await file.text()).matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(
+				(m) => m[0].toLowerCase(),
+			),
+		);
+		const matches = $allUsersCollection.filter(
+			(u) => emails.has(u.email.toLowerCase()) && !u.duesPaid,
+		);
+		const known = new Set(
+			$allUsersCollection.map((u) => u.email.toLowerCase()),
+		);
+		const unknown = [...emails].filter((e) => !known.has(e));
+		if (
+			!(await fancyConfirm(
+				`Mark ${matches.length} members as paid?`,
+				`Found ${emails.size} email addresses in the file.` +
+					(unknown.length > 0
+						? ` ${unknown.length} don't match any member: ${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? '…' : ''}`
+						: ''),
+			))
+		) {
+			return;
+		}
+		await Promise.all(
+			matches.map((u) =>
+				updateDoc(doc(db, 'users', u.email), { duesPaid: true }),
+			),
+		);
+		toast.success(`Marked ${matches.length} members as paid.`);
+	};
 	let sortBy = $state<'firstName' | 'lastName'>('firstName');
 	let view = $state<'grid' | 'list'>('grid');
 
@@ -65,6 +107,8 @@
 			.filter(
 				(user) =>
 					(!hidePeopleWithoutEvents || user.events.length > 0) &&
+					(!probationOnly ||
+						probationReasons(user, $eventsCollection, $settings).length > 0) &&
 					(query === '' || memberSearchText(user).includes(query)),
 			)
 			.toSorted((a, b) => a.name.localeCompare(b.name));
@@ -177,6 +221,7 @@
 		>
 			Graduate
 		</Button>
+		<ReminderDialog />
 	</div>
 
 	<div class="mb-2 flex items-center space-x-2">
@@ -209,6 +254,77 @@
 				</Popover.Content>
 			</Popover.Root>
 		</div>
+	</div>
+	{#if $settings}
+		<div class="mb-2 flex items-center space-x-2">
+			<Switch
+				checked={$settings.trackDues ?? false}
+				onCheckedChange={async (state) => {
+					await updateDoc(settings.ref!, { trackDues: state });
+				}}
+				id="track-dues"
+			/>
+			<Label for="track-dues">Track TSA dues</Label>
+			<Popover.Root>
+				<Popover.Trigger>
+					<CircleHelp class="size-5" />
+				</Popover.Trigger>
+				<Popover.Content>
+					When on, members whose "TSA dues paid" switch is off are on probation
+					and see a notice on their home page.
+				</Popover.Content>
+			</Popover.Root>
+		</div>
+		<div class="mb-2 flex items-center space-x-2">
+			<Switch
+				checked={$settings.probationBlocksTeams ?? false}
+				onCheckedChange={async (state) => {
+					await updateDoc(settings.ref!, { probationBlocksTeams: state });
+				}}
+				id="probation-blocks"
+			/>
+			<Label for="probation-blocks">Members on probation can't join teams</Label
+			>
+			<Popover.Root>
+				<Popover.Trigger>
+					<CircleHelp class="size-5" />
+				</Popover.Trigger>
+				<Popover.Content>
+					Probation means under {MIN_POINTS} event points, or unpaid dues when dues
+					are tracked. Members already on a team stay on it.
+				</Popover.Content>
+			</Popover.Root>
+		</div>
+	{/if}
+	<div class="mb-2 flex items-center space-x-2">
+		<Switch bind:checked={probationOnly} id="probation-only" />
+		<Label for="probation-only">Show only members on probation</Label>
+	</div>
+	<div class="mb-2 flex items-center space-x-2">
+		<Button variant="outline" onclick={() => duesFileInput?.click()}>
+			Import paid members (CSV)
+		</Button>
+		<input
+			bind:this={duesFileInput}
+			type="file"
+			accept=".csv,.txt,text/csv,text/plain"
+			class="hidden"
+			onchange={async (e) => {
+				const input = e.currentTarget;
+				const file = input.files?.[0];
+				if (file) await importDuesFile(file);
+				input.value = '';
+			}}
+		/>
+		<Popover.Root>
+			<Popover.Trigger>
+				<CircleHelp class="size-5" />
+			</Popover.Trigger>
+			<Popover.Content>
+				Upload any CSV with members' school emails (for example, an export from
+				the payment system). Every matching member is marked as paid.
+			</Popover.Content>
+		</Popover.Root>
 	</div>
 	<div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
 		<div>

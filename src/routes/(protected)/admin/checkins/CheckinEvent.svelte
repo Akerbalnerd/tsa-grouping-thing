@@ -6,14 +6,17 @@
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import { db } from '$lib/firebase';
 	import { user } from '$lib/stores';
-	import type { EventDoc } from '$lib/types';
+	import type { EventDoc, Team } from '$lib/types';
 	import { doc, updateDoc } from 'firebase/firestore';
 	import CheckinTeam from './CheckinTeam.svelte';
 
 	let {
 		event,
+		teams = event.teams,
 	}: {
 		event: EventDoc;
+		/** The teams to show (search may narrow them down). */
+		teams?: Team[];
 	} = $props();
 
 	let updater = $state(0);
@@ -79,7 +82,7 @@
 		class="grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-2 lg:items-start xl:grid-cols-3"
 	>
 		{#key updater}
-			{#each event.teams as team (team.id)}
+			{#each teams as team (team.id)}
 				<CheckinTeam {team} {event} />
 			{:else}
 				<p>No teams</p>

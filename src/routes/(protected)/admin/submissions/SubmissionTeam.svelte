@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolveName } from '$lib/better-utils';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Popover from '$lib/components/ui/popover';
@@ -12,22 +13,31 @@
 	import JSZip from 'jszip';
 	import { DownloadURL, StorageList } from 'sveltefire';
 	import AddResultDialog from '../results/AddResultDialog.svelte';
-	import { hideEmpty, showMemberNames } from './state';
+	import { hideEmpty, showMemberNames, showMissingOnly } from './state';
 
 	let {
 		event,
 		team,
+		onFileCount,
 	}: {
 		event: EventDoc;
 		team: Team;
+		/** Called with the number of submitted files once they're listed. */
+		onFileCount?: (count: number) => void;
 	} = $props();
+
+	const reportCount = (count: number | undefined) => {
+		if (count !== undefined) queueMicrotask(() => onFileCount?.(count));
+		return '';
+	};
 
 	const nth = (n: number) =>
 		n + (['st', 'nd', 'rd'][((((n + 90) % 100) - 10) % 10) - 1] || 'th');
 </script>
 
 <StorageList ref="submissions/{event.event}/{team.id}" let:list let:ref>
-	{#if !$hideEmpty || list?.items.length}
+	{reportCount(list?.items.length)}
+	{#if (!$hideEmpty || list?.items.length) && (!$showMissingOnly || (list && list.items.length === 0))}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>
@@ -55,6 +65,18 @@
 						</Tooltip.Root>
 					{/if}
 				</Card.Title>
+				{#if list}
+					<div>
+						{#if list.items.length}
+							<Badge variant="secondary">
+								Submitted ({list.items.length}
+								{list.items.length === 1 ? 'file' : 'files'})
+							</Badge>
+						{:else}
+							<Badge variant="destructive">Missing</Badge>
+						{/if}
+					</div>
+				{/if}
 				{@const resultMemberSet = new Set(
 					event.results?.flatMap((r) => r.members).map((m) => m.email),
 				)}

@@ -45,6 +45,7 @@
 	import { flip } from 'svelte/animate';
 	import { DownloadURL, StorageList, UploadTask } from 'sveltefire';
 	import CardboardBoatDialog from './CardboardBoatDialog.svelte';
+	import TeamNotes from './TeamNotes.svelte';
 	import CheckInDialog from './CheckInDialog.svelte';
 
 	let {
@@ -702,6 +703,9 @@
 				{/if}
 			{/if}
 		</div>
+		{#if team.members.some((m) => m.email.toLowerCase() === ($user?.email?.toLowerCase() ?? ''))}
+			<TeamNotes {event} {team} canEdit />
+		{/if}
 		<ul>
 			{#each team.members as teamMember (teamMember.email)}
 				<li>

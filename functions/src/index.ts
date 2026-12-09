@@ -6,6 +6,7 @@ export {
 	becomeTeamCaptain,
 	createTeam,
 	editCardboardBoatTeamName,
+	editTeamNotes,
 	leaveTeam,
 } from './events.js';
 export {
@@ -18,3 +19,5 @@ export {
 	syncSubmissionAccess,
 } from './submission-access.js';
 export { rebuildMemberDirectory, syncMemberDirectory } from './directory.js';
+export { sendReminderEmails } from './reminders.js';
+export { recordTeamHistory, restoreTeams } from './history.js';

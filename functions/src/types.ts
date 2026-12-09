@@ -7,6 +7,7 @@ export interface EventDoc {
 	minTeamSize: number;
 	maxTeamSize: number;
 	perChapter: number;
+	points?: number;
 	description?: string;
 	locked?: boolean;
 	onlineSubmissions?: boolean;
@@ -40,6 +41,8 @@ export interface Team {
 	id: ReturnType<typeof crypto.randomUUID>;
 	cardboardBoatOnlyPeopleInBoat?: BasicUser[];
 	teamName?: string;
+	/** Free-form notes for the team, e.g. a Discord link or meeting time. */
+	notes?: string;
 	checkInComplete?: boolean;
 	preparationLevel?: string;
 	preparationLevelDescription?: string;
@@ -76,4 +79,11 @@ export interface UserDoc {
 	locked?: boolean;
 	eventsLocked?: boolean;
 	lockRooming?: boolean;
+	duesPaid?: boolean;
+}
+
+export interface SettingsDoc {
+	chapterId?: string;
+	trackDues?: boolean;
+	probationBlocksTeams?: boolean;
 }

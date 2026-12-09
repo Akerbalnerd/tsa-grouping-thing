@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { disableOnClick, humanDate } from '$lib/better-utils';
+	import { disableOnClick, humanDate, timeUntil } from '$lib/better-utils';
 	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Collapsible from '$lib/components/ui/collapsible';
@@ -95,6 +95,9 @@
 					{#if event.deadline}
 						<p class="font-bold">
 							Deadline: {humanDate(event.deadline)}
+							{#if timeUntil(event.deadline)}
+								<span class="font-normal">({timeUntil(event.deadline)})</span>
+							{/if}
 						</p>
 					{/if}
 					{#if eventLeadName}

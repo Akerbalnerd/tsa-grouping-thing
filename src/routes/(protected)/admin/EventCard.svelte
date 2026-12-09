@@ -1,6 +1,7 @@
 <script lang="ts">
+	import HistoryDialog from './HistoryDialog.svelte';
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
-	import { humanDate, resolveName } from '$lib/better-utils';
+	import { humanDate, resolveName, timeUntil } from '$lib/better-utils';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Collapsible from '$lib/components/ui/collapsible';
@@ -369,6 +370,7 @@
 					<Download />
 				</Button>
 			{/if}
+			<div class="ml-2"><HistoryDialog {event} /></div>
 		</Card.Title>
 		<Card.Description>
 			{#if event.deadline || eventLeadName}
@@ -376,6 +378,9 @@
 					{#if event.deadline}
 						<p class="font-bold">
 							Deadline: {humanDate(event.deadline)}
+							{#if timeUntil(event.deadline)}
+								<span class="font-normal">({timeUntil(event.deadline)})</span>
+							{/if}
 						</p>
 					{/if}
 					{#if eventLeadName}
