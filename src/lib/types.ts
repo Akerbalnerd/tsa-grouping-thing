@@ -103,3 +103,12 @@ export interface SettingsDoc {
 export interface EventData extends EventDoc {
 	members: BasicUser[];
 }
+
+/** One member in the slim `directory/members` doc (see functions/src/directory.ts). */
+export interface DirectoryMember {
+	email: string;
+	name: string;
+	events: string[];
+	gender?: string;
+	lockRooming?: boolean;
+}

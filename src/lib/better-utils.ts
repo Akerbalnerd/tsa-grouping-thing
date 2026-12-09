@@ -3,7 +3,7 @@ import * as Drawer from '$lib/components/ui/drawer';
 import type { Attachment } from 'svelte/attachments';
 import { derived, readable, type Readable } from 'svelte/store';
 import { loaderString } from './loader-string';
-import type { BasicUser, UserDoc } from './types';
+import type { BasicUser } from './types';
 
 export const sleep = (ms: number): Promise<void> =>
 	new Promise((resolve) => setTimeout(resolve, ms));
@@ -134,7 +134,7 @@ export const filterObjectKeys = <T extends object>(
 
 export const resolveName = (
 	basicUser: BasicUser,
-	allUsers: UserDoc[],
+	allUsers: BasicUser[],
 ): string =>
 	allUsers.find(
 		(user) => basicUser.email.toLowerCase() === user.email.toLowerCase(),

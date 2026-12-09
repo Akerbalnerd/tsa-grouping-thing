@@ -9,7 +9,7 @@
 	import { db } from '$lib/firebase';
 	import { sendRequestApproval, sendRequestDenial } from '$lib/functions';
 	import { md } from '$lib/md';
-	import { allUsersCollection, settings, user, userDoc } from '$lib/stores';
+	import { memberDirectory, settings, user, userDoc } from '$lib/stores';
 	import type { EventDoc } from '$lib/types';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Minus from '@lucide/svelte/icons/minus';
@@ -70,8 +70,7 @@
 					.map((e) => ({
 						...e,
 						members: (
-							$allUsersCollection?.filter((m) => m.events.includes(e.event)) ??
-							[]
+							$memberDirectory?.filter((m) => m.events.includes(e.event)) ?? []
 						).map((m) => ({
 							name: m.name,
 							email: m.email,
@@ -239,7 +238,7 @@
 						<ul>
 							{#each request.requests ?? [] as r}
 								<li class="flex flex-row">
-									{resolveName(r, $allUsersCollection)}
+									{resolveName(r, $memberDirectory)}
 									<Button
 										{@attach disableOnClick(async () => {
 											const actualEvent = signedUpEvents.find(
@@ -256,7 +255,7 @@
 											})
 												.then(() => {
 													toast.success(
-														`Request for ${resolveName(r, $allUsersCollection)} approved successfully.`,
+														`Request for ${resolveName(r, $memberDirectory)} approved successfully.`,
 													);
 													confetti();
 													navigator.vibrate(100);
@@ -283,7 +282,7 @@
 											})
 												.then(() => {
 													toast.success(
-														`Request for ${resolveName(r, $allUsersCollection)} denied successfully.`,
+														`Request for ${resolveName(r, $memberDirectory)} denied successfully.`,
 													);
 												})
 												.catch((error) => {

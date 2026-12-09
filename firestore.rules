@@ -38,6 +38,12 @@ service cloud.firestore {
         request.auth != null &&
         isAdmin();
     }
+    match /directory/{doc} {
+      // A slim list of members (name, events, gender) kept by the
+      // syncMemberDirectory function for the member-facing pages.
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
     match /submission_access/{event} {
       // Maintained by the syncSubmissionAccess function and read by
       // storage.rules (which isn't limited by these rules).

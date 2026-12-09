@@ -17,3 +17,4 @@ export {
 	rebuildSubmissionAccess,
 	syncSubmissionAccess,
 } from './submission-access.js';
+export { rebuildMemberDirectory, syncMemberDirectory } from './directory.js';

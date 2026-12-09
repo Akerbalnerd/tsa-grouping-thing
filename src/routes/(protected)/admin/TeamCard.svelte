@@ -175,7 +175,9 @@
 							u.email.toLowerCase() === team.members[0]?.email.toLowerCase(),
 					)?.washingtonId ?? '(no ID)'}{team.members.length > 1 ? '?????' : ''}
 				{:else}
-					Team {$settings?.chapterId}-{team.teamNumber}
+					Team {$settings?.chapterId
+						? `${$settings.chapterId}-`
+						: ''}{team.teamNumber}
 				{/if}
 			</span>
 			{#if event.event !== '*Cardboard Boat'}

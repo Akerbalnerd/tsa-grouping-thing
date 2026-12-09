@@ -6,7 +6,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { storage } from '$lib/firebase';
 	import { md } from '$lib/md';
-	import { allUsersCollection, user } from '$lib/stores';
+	import { memberDirectory, user } from '$lib/stores';
 	import type { EventDoc, Result } from '$lib/types';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import { listAll, ref } from 'firebase/storage';
@@ -47,10 +47,7 @@
 	<li class={i < event.perChapter ? 'font-bold text-green-500' : ''}>
 		{#each result.members as member, i}
 			<!-- DO NOT FORMAT -->
-			{resolveName(
-				member,
-				$allUsersCollection,
-			)}{#if member.email === $user.email}
+			{resolveName(member, $memberDirectory)}{#if member.email === $user.email}
 				<!-- eslint-disable-next-line svelte/no-useless-mustaches -->
 				{' '}(you){/if}{#if i < result.members.length - 1}, {' '}
 			{/if}

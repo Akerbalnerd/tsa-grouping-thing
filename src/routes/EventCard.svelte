@@ -4,7 +4,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Collapsible from '$lib/components/ui/collapsible';
 	import { createTeam } from '$lib/functions';
-	import { allUsersCollection, user, userDoc } from '$lib/stores';
+	import { memberDirectory, user, userDoc } from '$lib/stores';
 	import type { EventData, EventDoc, Team } from '$lib/types';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import { toast } from 'svelte-sonner';
@@ -18,7 +18,7 @@
 	let optimisticTeamCreated = $state(false);
 	let eventLeadName = $derived(
 		event.eventLead
-			? ($allUsersCollection.find(
+			? ($memberDirectory.find(
 					(user) => user.email.toLowerCase() === event.eventLead?.toLowerCase(),
 				)?.name ?? event.eventLead)
 			: '',
@@ -127,7 +127,7 @@
 						(acc, curr) => acc + curr.members.length,
 						0,
 					)}/{event.event === '*Rooming'
-						? $allUsersCollection.filter((u) => u.events.length > 0).length
+						? $memberDirectory.filter((u) => u.events.length > 0).length
 						: (eventData.find((e) => e.event === event.event)?.members.length ??
 							0)} people joined {event.event === '*Rooming' ? 'rooms' : 'teams'}
 				</li>

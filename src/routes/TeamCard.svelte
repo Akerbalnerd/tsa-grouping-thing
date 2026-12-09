@@ -24,8 +24,8 @@
 		sendRequestDenial,
 	} from '$lib/functions';
 	import { md } from '$lib/md';
-	import { allUsersCollection, settings, user, userDoc } from '$lib/stores';
-	import type { EventDoc, Team, UserDoc } from '$lib/types';
+	import { memberDirectory, settings, user, userDoc } from '$lib/stores';
+	import type { BasicUser, DirectoryMember, EventDoc, Team } from '$lib/types';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import Crown from '@lucide/svelte/icons/crown';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -105,7 +105,7 @@
 		}
 	};
 
-	const addMemberToTeam = async (person: UserDoc) => {
+	const addMemberToTeam = async (person: BasicUser) => {
 		if (team.members.length >= event.maxTeamSize) {
 			throw new Error('Your team is full.');
 		}
@@ -151,7 +151,7 @@
 
 	const getPeopleWhoCanBeAddedToEvent = (
 		event: EventDoc,
-		allUsers: UserDoc[],
+		allUsers: DirectoryMember[],
 	) =>
 		allUsers
 			.filter(
@@ -205,7 +205,9 @@
 						{$userDoc.washingtonId}
 					{/if}
 				{:else}
-					Team {$settings?.chapterId}-{team.teamNumber}
+					Team {$settings?.chapterId
+						? `${$settings.chapterId}-`
+						: ''}{team.teamNumber}
 				{/if}
 			</span>
 			{#if event.event === '*Cardboard Boat' && !team.locked && !event.locked && team.members.find((e) => e.email.toLowerCase() === ($user?.email ?? ''))}
@@ -293,7 +295,7 @@
 										{/if}
 
 										<ul>
-											{#each getPeopleWhoCanBeAddedToEvent(event, $allUsersCollection) as person (person.email)}
+											{#each getPeopleWhoCanBeAddedToEvent(event, $memberDirectory) as person (person.email)}
 												<li
 													class="flex flex-row items-center"
 													animate:flip={{
@@ -476,9 +478,12 @@
 														const files = [
 															...(e.target.files as unknown as File[]),
 														];
+														let added = 0;
 														for (const file of files) {
 															if (file.size > 250 * 1024 * 1024) {
-																alert(`File ${file.name} is too large.`);
+																toast.error(
+																	`${file.name} is too large. Files must be under 250 MB.`,
+																);
 																continue;
 															}
 															if (
@@ -486,16 +491,17 @@
 																	.map((f) => f.name)
 																	.includes(file.name)
 															) {
-																alert(
-																	`File ${file.name} already exists. If you want to upload this file, change the name.`,
+																toast.error(
+																	`${file.name} already exists. Rename it if you want to upload it too.`,
 																);
 																continue;
 															}
 
 															filesToUpload.push(file);
+															added++;
 														}
 
-														confetti();
+														if (added) confetti();
 													}
 												}}
 												class="hidden"
@@ -524,7 +530,7 @@
 						</div>
 					{/if}
 				</div>
-			{:else if !isLeavingTeam && !event.locked /* event isn't locked */ && !event.teams.some( (t) => t.members.find((e) => e.email.toLowerCase() === ($user?.email ?? '')), ) /* user isn't in a different team */ && team.members.length < event.maxTeamSize && /* ensure user is of the same gender as room */ (event.event === '*Rooming' ? (['Male', 'Female'].includes($userDoc.gender ?? '') ? $allUsersCollection.find((u) => u.email === team.members[0].email)?.gender === $userDoc.gender : true) : true)}
+			{:else if !isLeavingTeam && !event.locked /* event isn't locked */ && !event.teams.some( (t) => t.members.find((e) => e.email.toLowerCase() === ($user?.email ?? '')), ) /* user isn't in a different team */ && team.members.length < event.maxTeamSize && /* ensure user is of the same gender as room */ (event.event === '*Rooming' ? (['Male', 'Female'].includes($userDoc.gender ?? '') ? $memberDirectory.find((u) => u.email === team.members[0].email)?.gender === $userDoc.gender : true) : true)}
 				{#if team.requests?.find((u) => u.email === $user?.email)}
 					<Button disabled>Requested</Button>
 				{:else}
@@ -632,11 +638,12 @@
 												.flatMap((t) => t.members)
 												.some((u) => u.email.toLowerCase() === r.email.toLowerCase())) ?? [] as request}
 										<li class="flex flex-row">
-											{resolveName(request, $allUsersCollection)}
+											{resolveName(request, $memberDirectory)}
 											<Button
 												{@attach disableOnClick(async () => {
 													if (team.members.length >= event.maxTeamSize) {
-														return alert('Your team is full');
+														toast.error('Your team is full.');
+														return;
 													}
 													sendRequestApproval({
 														event: event.event,
@@ -645,7 +652,7 @@
 													})
 														.then(() => {
 															toast.success(
-																`Request for ${resolveName(request, $allUsersCollection)} approved successfully.`,
+																`Request for ${resolveName(request, $memberDirectory)} approved successfully.`,
 															);
 															confetti();
 															navigator.vibrate(100);
@@ -674,7 +681,7 @@
 													})
 														.then(() => {
 															toast.success(
-																`Request for ${resolveName(request, $allUsersCollection)} denied successfully.`,
+																`Request for ${resolveName(request, $memberDirectory)} denied successfully.`,
 															);
 														})
 														.catch((error) => {
@@ -698,7 +705,7 @@
 		<ul>
 			{#each team.members as teamMember (teamMember.email)}
 				<li>
-					{resolveName(teamMember, $allUsersCollection)}
+					{resolveName(teamMember, $memberDirectory)}
 					{#if team.teamCaptain?.toLowerCase() === teamMember.email.toLowerCase()}
 						<Tooltip.Root>
 							<Tooltip.Trigger>
