@@ -11,7 +11,9 @@
 		user: UserDoc;
 	} = $props();
 
-	let selectedTShirt = $state(
+	// Derived (not copied into state) so the label follows the row's current
+	// user when the table re-sorts or filters, and live Firestore updates.
+	let selectedTShirt = $derived(
 		user.tShirtSize ? tShirtMap.get(user.tShirtSize) : 'Unspecified',
 	);
 </script>
@@ -24,9 +26,6 @@
 			await updateDoc(doc(db, 'users', user.email), {
 				tShirtSize: v,
 			});
-
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		selectedTShirt = v ? tShirtMap.get(v as any) : 'Unspecified';
 	}}
 >
 	<Select.Trigger class="mt-2 w-full">

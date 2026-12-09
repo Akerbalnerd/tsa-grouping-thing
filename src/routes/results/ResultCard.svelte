@@ -22,20 +22,20 @@
 
 	const isResultMember = (result: Result) => {
 		const currentEmail = $user?.email?.trim().toLowerCase();
-		const resultEmails = result.members.map((member) =>
-			member.email.trim().toLowerCase(),
+		const resultEmails = new Set(
+			result.members.map((member) => member.email.trim().toLowerCase()),
 		);
 
 		return (
 			currentEmail !== undefined &&
-			resultEmails.includes(currentEmail) &&
+			resultEmails.has(currentEmail) &&
 			event.teams.some(
 				(team) =>
 					team.members.some(
 						(member) => member.email.trim().toLowerCase() === currentEmail,
 					) &&
 					team.members.some((member) =>
-						resultEmails.includes(member.email.trim().toLowerCase()),
+						resultEmails.has(member.email.trim().toLowerCase()),
 					),
 			)
 		);
@@ -76,8 +76,8 @@
 									{#if link}
 										{@const url = new URL(link)}
 										{#if ['.jpg', '.jpeg', '.webp', '.png', '.avif'].includes(url.pathname
-													.slice(-4)
-													.toLowerCase())}
+												.slice(-4)
+												.toLowerCase())}
 											<a href={link} target="_blank">
 												<img src={link} alt="Rubric" />
 											</a>
@@ -93,7 +93,7 @@
 					</Dialog.Root>
 				{/if}
 			{/await}
-			{/if}
+		{/if}
 	</li>
 {/snippet}
 

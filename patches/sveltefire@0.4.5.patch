@@ -1,0 +1,14 @@
+diff --git a/package.json b/package.json
+index ce3a0abbe887398b96c4388da266ff0929840db7..d51abb2827367228bcc90d173a3b715eb28c7b24 100644
+--- a/package.json
++++ b/package.json
+@@ -47,5 +47,8 @@
+ 	},
+ 	"svelte": "./dist/index.js",
+ 	"types": "./dist/index.d.ts",
+-	"type": "module"
++	"type": "module",
++	"sideEffects": [
++		"**/*.svelte"
++	]
+ }

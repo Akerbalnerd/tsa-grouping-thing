@@ -19,8 +19,7 @@
 	let eventLeadName = $derived(
 		event.eventLead
 			? ($allUsersCollection.find(
-					(user) =>
-						user.email.toLowerCase() === event.eventLead?.toLowerCase(),
+					(user) => user.email.toLowerCase() === event.eventLead?.toLowerCase(),
 				)?.name ?? event.eventLead)
 			: '',
 	);

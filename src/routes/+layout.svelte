@@ -26,7 +26,7 @@
 	import { CTE_CLASSES, CTE_CLASS_STATUSES } from '$lib/constants';
 	import { claimExistingAdminRole } from '$lib/functions';
 
-	navigator.vibrate ||= (pattern: number | number[]) => !!pattern;
+	navigator.vibrate ||= (pattern: number | Iterable<number>) => !!pattern;
 
 	let {
 		children,

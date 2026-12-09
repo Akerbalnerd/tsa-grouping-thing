@@ -28,6 +28,10 @@
 			return data;
 		},
 		columns,
+		// Key rows by email instead of array index, so rows keep their own
+		// state when the list is searched or filtered.
+		getRowId: (row, index) =>
+			(row as { email?: string }).email ?? index.toString(),
 		getCoreRowModel: getCoreRowModel(),
 		getSortedRowModel: getSortedRowModel(),
 		getFilteredRowModel: getFilteredRowModel(),

@@ -6,6 +6,6 @@
 
 	"assets": {
 		"binding": "ASSETS",
-		"directory": ".svelte-kit/cloudflare"
-	}
+		"directory": ".svelte-kit/cloudflare",
+	},
 }

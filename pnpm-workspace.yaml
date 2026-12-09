@@ -8,3 +8,6 @@ allowBuilds:
   protobufjs: true
   sharp: true
   workerd: true
+
+patchedDependencies:
+  sveltefire@0.4.5: patches/sveltefire@0.4.5.patch
