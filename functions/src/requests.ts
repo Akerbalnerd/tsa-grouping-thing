@@ -1,200 +1,160 @@
-import { onCall } from 'firebase-functions/https';
-import { HttpsError } from 'firebase-functions/identity';
-import { db } from './firebase.js';
-import { UserDoc } from './types.js';
-import { getAuthUser, getEvent, logFunctionCall, userToName } from './utils.js';
+import { HttpsError, onCall } from 'firebase-functions/https';
+import { BasicUser } from './types.js';
+import {
+	findTeamOf,
+	getAuthUser,
+	getUser,
+	isAdmin,
+	isMemberOf,
+	joinNames,
+	logFunctionCall,
+	sendMail,
+	touchTeam,
+	updateEvent,
+	userToName,
+} from './utils.js';
 
-export const sendRequest = onCall<
-	{ event: string; teamId: string },
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
+type Success = Promise<{ success: boolean }>;
+
+export const sendRequest = onCall<{ event: string; teamId: string }, Success>(
+	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
 
-		const { event, eventRef } = await getEvent(data.event);
+		let recipients: string[] = [];
+		const event = await updateEvent(data.event, (event) => {
+			const team = event.teams.find((t) => t.id === data.teamId);
+			if (!team) {
+				throw new HttpsError('not-found', 'Team not found.');
+			} else if (team.locked) {
+				throw new HttpsError('failed-precondition', 'Team is locked.');
+			} else if (isMemberOf(team, user.email)) {
+				throw new HttpsError(
+					'already-exists',
+					'You are already a member of this team.',
+				);
+			} else if (team.requests?.some((m) => m.email === user.email)) {
+				throw new HttpsError(
+					'already-exists',
+					'You have already requested to join this team.',
+				);
+			} else if (team.members.length >= event.maxTeamSize) {
+				throw new HttpsError('failed-precondition', 'Team is already full.');
+			}
 
-		const team = event.teams.find((t) => t.id === data.teamId);
-		if (!team) {
-			throw new HttpsError('not-found', 'Team not found.');
-		}
-
-		if (team.locked) {
-			throw new HttpsError('failed-precondition', 'Team is locked.');
-		} else if (team.members.some((m) => m.email === user.email)) {
-			throw new HttpsError(
-				'already-exists',
-				'You are already a member of this team.',
-			);
-		} else if (team.requests?.some((m) => m.email === user.email)) {
-			throw new HttpsError(
-				'already-exists',
-				'You have already requested to join this team.',
-			);
-		} else if (team.members.length >= event.maxTeamSize) {
-			throw new HttpsError('failed-precondition', 'Team is already full.');
-		}
-
-		team.requests ??= [];
-		team.requests.push({ name: userToName(user), email: user.email });
-		team.lastUpdatedBy = user.email;
-		eventRef.update({
-			teams: event.teams,
+			team.requests ??= [];
+			team.requests.push({ name: userToName(user), email: user.email });
+			touchTeam(team, user.email);
+			recipients = team.members.map((m) => m.email);
 		});
 
-		await db
-			.collection('mail')
-			.doc(Date.now().toString())
-			.set({
-				to: team.members.map((m) => m.email),
-				message: {
-					subject: 'New TSA team request',
-					html: `${
-						userToName(user) || 'Someone'
-					} has requested to join your team for ${
-						event.event
-					}. Please go to the <a href="https://teaming.jhstsa.org">team creation wizard</a> to accept or deny the request.<br /><br />- JHS TSA Board<br />Please do not reply to this email; it comes from an unmonitored email address.`,
-				},
-			});
-
+		await sendMail(
+			recipients,
+			'New TSA team request',
+			`${userToName(user) || 'Someone'} has requested to join your team for ${
+				event.event
+			}. Please go to the <a href="https://teaming.jhstsa.org">team creation wizard</a> to accept or deny the request.`,
+		);
 		await logFunctionCall('sendRequest', user, data);
 
 		return { success: true };
 	},
 );
 
-export const sendRequestApproval = onCall<
-	{ event: string; teamId: string; userEmail: string },
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
+type RequestDecision = { event: string; teamId: string; userEmail: string };
+
+export const sendRequestApproval = onCall<RequestDecision, Success>(
+	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
+		const { user: approvedUser } = await getUser(data.userEmail);
 
-		const approvedUser = (
-			await db.collection('users').doc(data.userEmail).get()
-		).data() as UserDoc | undefined;
-		if (!approvedUser) {
-			throw new HttpsError('not-found', 'Approved user not found.');
-		}
+		let previousMembers: BasicUser[] = [];
+		const event = await updateEvent(data.event, (event) => {
+			const team = event.teams.find((t) => t.id === data.teamId);
+			if (!team) {
+				throw new HttpsError('not-found', 'Team not found.');
+			} else if (!isMemberOf(team, user.email) && !isAdmin(auth)) {
+				throw new HttpsError(
+					'permission-denied',
+					'Only members of this team can approve requests.',
+				);
+			} else if (team.locked) {
+				throw new HttpsError('failed-precondition', 'Team is locked.');
+			} else if (isMemberOf(team, data.userEmail)) {
+				throw new HttpsError(
+					'already-exists',
+					'Member is already a part of team.',
+				);
+			} else if (!team.requests?.some((r) => r.email === data.userEmail)) {
+				throw new HttpsError(
+					'failed-precondition',
+					'This person has not requested to join this team.',
+				);
+			} else if (findTeamOf(event, data.userEmail)) {
+				throw new HttpsError(
+					'failed-precondition',
+					'This person is already in a different team for this event.',
+				);
+			} else if (team.members.length >= event.maxTeamSize) {
+				throw new HttpsError('failed-precondition', 'Team is already full.');
+			}
 
-		const { event, eventRef } = await getEvent(data.event);
-
-		const team = event.teams.find((t) => t.id === data.teamId);
-		if (!team) {
-			throw new HttpsError('not-found', 'Team not found.');
-		}
-
-		if (team.locked) {
-			throw new HttpsError('failed-precondition', 'Team is locked.');
-		} else if (team.members.some((m) => m.email === data.userEmail)) {
-			throw new HttpsError(
-				'already-exists',
-				'Member is already a part of team.',
-			);
-		} else if (team.members.length >= event.maxTeamSize) {
-			throw new HttpsError('failed-precondition', 'Team is already full.');
-		}
-
-		let members = team.members.map((m) => m.name).join(', ');
-		const lastComma = members.lastIndexOf(',');
-		if (lastComma !== -1) {
-			members =
-				members.slice(0, lastComma) + ' and' + members.slice(lastComma + 1);
-		}
-		team.requests ??= [];
-		team.requests = team.requests.filter((m) => m.email !== data.userEmail);
-		team.members.push({
-			name: userToName(approvedUser),
-			email: data.userEmail,
-		});
-		team.lastUpdatedBy = user.email;
-		eventRef.update({
-			teams: event.teams,
-		});
-
-		await db
-			.collection('mail')
-			.doc(Date.now().toString())
-			.set({
-				to: data.userEmail,
-				message: {
-					subject: `${event.event} team request approved`,
-					html: `Your request to join ${members}'s team for ${event.event} has been approved.<br /><br />- JHS TSA Board<br />Please do not reply to this email; it comes from an unmonitored email address.`,
-				},
+			previousMembers = [...team.members];
+			team.requests = team.requests.filter((m) => m.email !== data.userEmail);
+			team.members.push({
+				name: userToName(approvedUser),
+				email: data.userEmail,
 			});
+			touchTeam(team, user.email);
+		});
 
+		await sendMail(
+			data.userEmail,
+			`${event.event} team request approved`,
+			`Your request to join ${joinNames(previousMembers)}'s team for ${event.event} has been approved.`,
+		);
 		await logFunctionCall('sendRequestApproval', user, data);
 
 		return { success: true };
 	},
 );
 
-export const sendRequestDenial = onCall<
-	{ event: string; teamId: string; userEmail: string },
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
+export const sendRequestDenial = onCall<RequestDecision, Success>(
+	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
+		await getUser(data.userEmail); // 404s if the person doesn't exist
 
-		const deniedUser = (
-			await db.collection('users').doc(data.userEmail).get()
-		).data() as UserDoc | undefined;
-		if (!deniedUser) {
-			throw new HttpsError('not-found', 'Denied user not found.');
-		}
+		let members: BasicUser[] = [];
+		const event = await updateEvent(data.event, (event) => {
+			const team = event.teams.find((t) => t.id === data.teamId);
+			if (!team) {
+				throw new HttpsError('not-found', 'Team not found.');
+			} else if (!isMemberOf(team, user.email) && !isAdmin(auth)) {
+				throw new HttpsError(
+					'permission-denied',
+					'Only members of this team can deny requests.',
+				);
+			} else if (isMemberOf(team, data.userEmail)) {
+				throw new HttpsError(
+					'already-exists',
+					'Member is already a part of team.',
+				);
+			}
 
-		const { event, eventRef } = await getEvent(data.event);
-
-		const team = event.teams.find((t) => t.id === data.teamId);
-		if (!team) {
-			throw new HttpsError('not-found', 'Team not found.');
-		}
-
-		if (team.members.some((m) => m.email === data.userEmail)) {
-			throw new HttpsError(
-				'already-exists',
-				'Member is already a part of team.',
+			members = team.members;
+			team.requests = (team.requests ?? []).filter(
+				(m) => m.email !== data.userEmail,
 			);
-		}
-
-		let members = team.members.map((m) => m.name).join(', ');
-		const lastComma = members.lastIndexOf(',');
-		if (lastComma !== -1) {
-			members =
-				members.slice(0, lastComma) + ' and' + members.slice(lastComma + 1);
-		}
-		team.requests ??= [];
-		team.requests = team.requests.filter((m) => m.email !== data.userEmail);
-		team.lastUpdatedBy = user.email;
-		eventRef.update({
-			teams: event.teams,
+			touchTeam(team, user.email);
 		});
 
-		await db
-			.collection('mail')
-			.doc(Date.now().toString())
-			.set({
-				to: data.userEmail,
-				message: {
-					subject: `${event.event} team request denied`,
-					html: `Your request to join ${members}'s team for ${event.event} has been denied. Please contact them for more information.<br /><br />- JHS TSA Board<br />Please do not reply to this email; it comes from an unmonitored email address.`,
-				},
-			});
-
+		await sendMail(
+			data.userEmail,
+			`${event.event} team request denied`,
+			`Your request to join ${joinNames(members)}'s team for ${event.event} has been denied. Please contact them for more information.`,
+		);
 		await logFunctionCall('sendRequestDenial', user, data);
 
 		return { success: true };

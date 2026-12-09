@@ -18,9 +18,21 @@ service firebase.storage {
       allow read: if request.auth != null;
       allow write: if isAdmin();
     }
-    // Any signed-in user can manage files in a team's submission folder.
+    // True when the signed-in user is on this team. Team membership lives in
+    // an array inside the event doc, which rules can't search, so the
+    // syncSubmissionAccess function keeps a flat email -> teamId lookup in
+    // submission_access/{event}.
+    function isOnTeam(event, teamId) {
+      return request.auth != null &&
+        request.auth.token.email != null &&
+        firestore.get(/databases/(default)/documents/submission_access/$(event))
+          .data.members.get(request.auth.token.email, '') == teamId;
+    }
+    // Signed-in users can view submissions; only the team's own members can
+    // upload, replace or delete them.
     match /submissions/{event}/{teamId}/{file} {
-      allow read, write: if request.auth != null;
+      allow read: if request.auth != null;
+      allow write: if isOnTeam(event, teamId);
     }
     // Admins may manage every object under the submissions namespace.
     match /submissions/{path=**} {

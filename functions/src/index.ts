@@ -13,3 +13,7 @@ export {
 	sendRequestApproval,
 	sendRequestDenial,
 } from './requests.js';
+export {
+	rebuildSubmissionAccess,
+	syncSubmissionAccess,
+} from './submission-access.js';

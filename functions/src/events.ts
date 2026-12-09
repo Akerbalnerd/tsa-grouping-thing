@@ -2,112 +2,70 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/https';
 import { EventDoc, Team } from './types.js';
 import {
+	findTeamOf,
 	getAuthUser,
-	getEvent,
 	getUser,
+	isMemberOf,
 	logFunctionCall,
+	touchTeam,
+	updateEvent,
 	userToName,
 } from './utils.js';
 
-export const leaveTeam = onCall<
-	{
-		event: string;
-		teamId: string;
-	},
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
+type Success = Promise<{ success: boolean }>;
+
+/**
+ * Shared checks for "change my own team" functions: the event and the caller's
+ * team must exist and be unlocked. Returns the caller's team.
+ */
+const requireOwnUnlockedTeam = (event: EventDoc, email: string): Team => {
+	if (event.locked) {
+		throw new HttpsError('failed-precondition', 'Event is locked');
+	}
+	const team = findTeamOf(event, email);
+	if (!team) {
+		throw new HttpsError(
+			'failed-precondition',
+			'Current user is not in a team',
+		);
+	} else if (team.locked) {
+		throw new HttpsError('failed-precondition', 'Team is locked');
+	}
+	return team;
+};
+
+export const leaveTeam = onCall<{ event: string; teamId: string }, Success>(
+	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
-		const { event, eventRef } = await getEvent(data.event);
 
-		if (event.locked) {
-			throw new HttpsError('failed-precondition', 'Event is locked');
-		}
+		await updateEvent(data.event, (event) => {
+			const team = requireOwnUnlockedTeam(event, user.email);
+			if (team.members.length === 1) {
+				event.teams = event.teams.filter((t) => t !== team);
+			} else {
+				team.members = team.members.filter((m) => m.email !== user.email);
+			}
+			event.lastUpdatedBy = user.email;
+		});
 
-		const team = event.teams.find((team) =>
-			team.members.some((m) => m.email === user.email),
-		);
-		if (!team) {
-			throw new HttpsError(
-				'failed-precondition',
-				'Current user is not in a team',
-			);
-		} else if (team.locked) {
-			throw new HttpsError('failed-precondition', 'Team is locked');
-		}
-
-		if (team.members.length === 1) {
-			await eventRef.update({
-				teams: event.teams.filter((t) => t !== team),
-				lastUpdatedBy: user.email,
-			} satisfies Partial<EventDoc>);
-
-			await logFunctionCall('leaveTeam', user, data);
-
-			return {
-				success: true,
-			};
-		} else {
-			team.members = team.members.filter(
-				(member) => member.email !== user.email,
-			);
-			await eventRef.update({
-				teams: event.teams,
-				lastUpdatedBy: user.email,
-			} satisfies Partial<EventDoc>);
-
-			await logFunctionCall('leaveTeam', user, data);
-
-			return {
-				success: true,
-			};
-		}
+		await logFunctionCall('leaveTeam', user, data);
+		return { success: true };
 	},
 );
 
 export const addTeamMember = onCall<
-	{
-		event: string;
-		teamId: string;
-		userEmail: string;
-	},
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
-	async ({ auth, data }) => {
-		const { user } = await getAuthUser(auth);
-		const { event, eventRef } = await getEvent(data.event);
+	{ event: string; teamId: string; userEmail: string },
+	Success
+>({ region: 'us-west1' }, async ({ auth, data }) => {
+	const { user } = await getAuthUser(auth);
+	const { user: newUser } = await getUser(data.userEmail);
 
-		if (event.locked) {
-			throw new HttpsError('failed-precondition', 'Event is locked');
-		}
-
-		const team = event.teams.find((team) =>
-			team.members.some((m) => m.email === user.email),
-		);
-		if (!team) {
-			throw new HttpsError(
-				'failed-precondition',
-				'Current user is not in a team',
-			);
-		} else if (team.locked) {
-			throw new HttpsError('failed-precondition', 'Team is locked');
-		} else if (team.members.some((member) => member.email === data.userEmail)) {
+	await updateEvent(data.event, (event) => {
+		const team = requireOwnUnlockedTeam(event, user.email);
+		if (isMemberOf(team, data.userEmail)) {
 			throw new HttpsError('failed-precondition', 'Member is already in team');
-		} else if (
-			event.teams.some((team) =>
-				team.members.some((member) => member.email === data.userEmail),
-			)
-		) {
+		} else if (findTeamOf(event, data.userEmail)) {
 			throw new HttpsError(
 				'failed-precondition',
 				'Member is already in a different team',
@@ -116,57 +74,23 @@ export const addTeamMember = onCall<
 			throw new HttpsError('failed-precondition', 'Team is at capacity');
 		}
 
-		const { user: newUser } = await getUser(data.userEmail);
-		team.members.push({
-			name: userToName(newUser),
-			email: newUser.email,
-		});
-		team.lastUpdatedBy = user.email;
-		team.lastUpdatedTime = Timestamp.now();
+		team.members.push({ name: userToName(newUser), email: newUser.email });
+		touchTeam(team, user.email);
+	});
 
-		await eventRef.update({
-			teams: event.teams,
-		} satisfies Partial<EventDoc>);
-
-		await logFunctionCall('addTeamMember', user, data);
-
-		return {
-			success: true,
-		};
-	},
-);
+	await logFunctionCall('addTeamMember', user, data);
+	return { success: true };
+});
 
 export const becomeTeamCaptain = onCall<
-	{
-		event: string;
-		teamId: string;
-	},
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
-	async ({ auth, data }) => {
-		const { user } = await getAuthUser(auth);
-		const { event, eventRef } = await getEvent(data.event);
+	{ event: string; teamId: string },
+	Success
+>({ region: 'us-west1' }, async ({ auth, data }) => {
+	const { user } = await getAuthUser(auth);
 
-		if (event.locked) {
-			throw new HttpsError('failed-precondition', 'Event is locked');
-		}
-
-		const team = event.teams.find((team) =>
-			team.members.some((m) => m.email === user.email),
-		);
-		if (!team) {
-			throw new HttpsError(
-				'failed-precondition',
-				'Current user is not in a team',
-			);
-		} else if (team.locked) {
-			throw new HttpsError('failed-precondition', 'Team is locked');
-		} else if (team.teamCaptain === user.email) {
+	await updateEvent(data.event, (event) => {
+		const team = requireOwnUnlockedTeam(event, user.email);
+		if (team.teamCaptain === user.email) {
 			throw new HttpsError(
 				'failed-precondition',
 				'Current user is already team captain',
@@ -179,132 +103,83 @@ export const becomeTeamCaptain = onCall<
 		}
 
 		team.teamCaptain = user.email;
-		team.lastUpdatedBy = user.email;
-		team.lastUpdatedTime = Timestamp.now();
+		touchTeam(team, user.email);
+	});
 
-		await eventRef.update({
-			teams: event.teams,
-		} satisfies Partial<EventDoc>);
+	await logFunctionCall('becomeTeamCaptain', user, data);
+	return { success: true };
+});
 
-		await logFunctionCall('becomeTeamCaptain', user, data);
-
-		return {
-			success: true,
-		};
-	},
-);
-
-export const createTeam = onCall<
-	{
-		event: string;
-	},
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
+export const createTeam = onCall<{ event: string }, Success>(
+	{ region: 'us-west1' },
 	async ({ auth, data }) => {
 		const { user } = await getAuthUser(auth);
-		const { event, eventRef } = await getEvent(data.event);
-		if (event.locked) {
-			throw new HttpsError('failed-precondition', 'Event is locked');
-		} else if (event.teamCreationActuallyLocked) {
-			throw new HttpsError('failed-precondition', 'Team creation is locked');
-		} else if (
-			event.teamCreationLocked &&
-			event.teams.length >= event.perChapter
-		) {
-			throw new HttpsError(
-				'failed-precondition',
-				'Team creation has been locked at capacity',
-			);
-		} else if (
-			event.teams.some((team) =>
-				team.members.some((m) => m.email === user.email),
-			)
-		) {
-			throw new HttpsError(
-				'failed-precondition',
-				'Current user is already in a team',
-			);
-		}
 
-		let lowestNotTaken = 1;
-		while (event.teams.some((t) => t.teamNumber === lowestNotTaken)) {
-			lowestNotTaken++;
-		}
+		await updateEvent(data.event, (event) => {
+			if (event.locked) {
+				throw new HttpsError('failed-precondition', 'Event is locked');
+			} else if (event.teamCreationActuallyLocked) {
+				throw new HttpsError('failed-precondition', 'Team creation is locked');
+			} else if (
+				event.teamCreationLocked &&
+				event.teams.length >= event.perChapter
+			) {
+				throw new HttpsError(
+					'failed-precondition',
+					'Team creation has been locked at capacity',
+				);
+			} else if (findTeamOf(event, user.email)) {
+				throw new HttpsError(
+					'failed-precondition',
+					'Current user is already in a team',
+				);
+			}
 
-		event.teams.push({
-			id: crypto.randomUUID(),
-			lastUpdatedBy: user.email,
-			lastUpdatedTime: Timestamp.now(),
-			members: [
-				{
-					name: userToName(user),
-					email: user.email,
-				},
-			],
-			teamNumber: lowestNotTaken,
-		} satisfies Team);
+			const taken = new Set(event.teams.map((t) => t.teamNumber));
+			let teamNumber = 1;
+			while (taken.has(teamNumber)) teamNumber++;
 
-		await eventRef.update({
-			teams: event.teams,
-		} satisfies Partial<EventDoc>);
+			event.teams.push({
+				id: crypto.randomUUID(),
+				lastUpdatedBy: user.email,
+				lastUpdatedTime: Timestamp.now(),
+				members: [{ name: userToName(user), email: user.email }],
+				teamNumber,
+			} satisfies Team);
+		});
 
 		await logFunctionCall('createTeam', user, data);
-
-		return {
-			success: true,
-		};
+		return { success: true };
 	},
 );
 
 export const editCardboardBoatTeamName = onCall<
-	{
-		teamId: string;
-		name: string;
-	},
-	Promise<{
-		success: boolean;
-	}>
->(
-	{
-		region: 'us-west1',
-	},
-	async ({ auth, data }) => {
-		const { user } = await getAuthUser(auth);
-		const { event, eventRef } = await getEvent('*Cardboard Boat');
+	{ teamId: string; name: string },
+	Success
+>({ region: 'us-west1' }, async ({ auth, data }) => {
+	const { user } = await getAuthUser(auth);
 
-		const team = event.teams.find((team) =>
-			team.members.some((m) => m.email === user.email),
-		);
-
+	let changed = false;
+	await updateEvent('*Cardboard Boat', (event) => {
+		const team = findTeamOf(event, user.email);
 		if (!team) {
 			throw new HttpsError('failed-precondition', 'Member is not in a team');
 		} else if (event.locked) {
 			throw new HttpsError('failed-precondition', 'Event is locked');
 		} else if (team.locked) {
 			throw new HttpsError('failed-precondition', 'Team is locked');
-		} else if (team.teamName === data.name) {
-			return {
-				success: true,
-			};
 		}
 
+		changed = team.teamName !== data.name;
+		if (!changed) return false;
+
 		team.teamName = data.name;
-		team.lastUpdatedBy = user.email;
-		team.lastUpdatedTime = Timestamp.now();
+		touchTeam(team, user.email);
+		return true;
+	});
 
-		await eventRef.update({
-			teams: event.teams,
-		} satisfies Partial<EventDoc>);
-
+	if (changed) {
 		await logFunctionCall('editCardboardBoatTeamName', user, data);
-
-		return {
-			success: true,
-		};
-	},
-);
+	}
+	return { success: true };
+});

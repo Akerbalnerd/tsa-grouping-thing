@@ -1,17 +1,35 @@
 import { DecodedIdToken } from 'firebase-admin/auth';
+import { DocumentReference, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/https';
 import { db } from './firebase.js';
-import { EventDoc, UserDoc } from './types.js';
-import { Timestamp } from 'firebase-admin/firestore';
+import { BasicUser, EventDoc, Team, UserDoc } from './types.js';
+
+type CallableAuth = { uid: string; token: DecodedIdToken } | undefined;
 
 export const userToName = (user: UserDoc): string =>
 	user.preferredFirstName
 		? `${user.preferredFirstName} (${user.firstName}) ${user.lastName}`
 		: `${user.firstName} ${user.lastName}`;
 
+/** "A", "A and B", "A, B and C" */
+export const joinNames = (people: BasicUser[]): string => {
+	const names = people.map((p) => p.name);
+	if (names.length <= 1) return names.join('');
+	return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+};
+
+export const isMemberOf = (team: Team, email: string): boolean =>
+	team.members.some((m) => m.email === email);
+
+export const findTeamOf = (event: EventDoc, email: string): Team | undefined =>
+	event.teams.find((team) => isMemberOf(team, email));
+
+export const isAdmin = (auth: CallableAuth): boolean =>
+	auth?.token.admin === true;
+
 export const getUser = async (
 	email: string,
-): Promise<{ user: UserDoc; userRef: FirebaseFirestore.DocumentReference }> => {
+): Promise<{ user: UserDoc; userRef: DocumentReference }> => {
 	const userRef = db.collection('users').doc(email);
 	const user = (await userRef.get()).data() as UserDoc | undefined;
 	if (!user) {
@@ -22,13 +40,8 @@ export const getUser = async (
 };
 
 export const getAuthUser = async (
-	auth:
-		| {
-				uid: string;
-				token: DecodedIdToken;
-		  }
-		| undefined,
-): Promise<{ user: UserDoc; userRef: FirebaseFirestore.DocumentReference }> => {
+	auth: CallableAuth,
+): Promise<{ user: UserDoc; userRef: DocumentReference }> => {
 	if (!auth) {
 		throw new HttpsError(
 			'failed-precondition',
@@ -45,30 +58,67 @@ export const getAuthUser = async (
 	return getUser(email);
 };
 
-export const getEvent = async (
-	event: string,
-): Promise<{
-	event: EventDoc;
-	eventsCollection: FirebaseFirestore.CollectionReference;
-	eventRef: FirebaseFirestore.DocumentReference;
-}> => {
-	const eventsCollection = db.collection('events');
-	const eventDoc = eventsCollection.doc(event);
-	const eventData = (await eventDoc.get()).data() as EventDoc | undefined;
+/**
+ * Reads an event, lets `mutate` change it, and writes `teams` back inside a
+ * Firestore transaction. If two people change the same event at the same
+ * time, Firestore retries the loser with fresh data instead of silently
+ * overwriting the other person's change.
+ *
+ * `mutate` may run more than once, so it must only change the event it is
+ * given (and assign closure variables), never do other side effects. Throw an
+ * HttpsError to abort, or return `false` to skip the write.
+ */
+export const updateEvent = async (
+	eventName: string,
+	mutate: (event: EventDoc) => boolean | void,
+): Promise<EventDoc> => {
+	const eventRef = db.collection('events').doc(eventName);
+	return db.runTransaction(async (tx) => {
+		const event = (await tx.get(eventRef)).data() as EventDoc | undefined;
+		if (!event) {
+			throw new HttpsError('not-found', 'Event not found.');
+		}
 
-	if (!eventData) {
-		throw new HttpsError('not-found', 'Event not found.');
-	}
+		if (mutate(event) !== false) {
+			tx.update(eventRef, {
+				teams: event.teams,
+				...(event.lastUpdatedBy === undefined
+					? {}
+					: { lastUpdatedBy: event.lastUpdatedBy }),
+			} satisfies Partial<EventDoc>);
+		}
 
-	return { event: eventData, eventsCollection, eventRef: eventDoc };
+		return event;
+	});
+};
+
+/** Marks a team as just changed by `email`. */
+export const touchTeam = (team: Team, email: string) => {
+	team.lastUpdatedBy = email;
+	team.lastUpdatedTime = Timestamp.now();
+};
+
+const EMAIL_FOOTER =
+	'<br /><br />- JHS TSA Board<br />Please do not reply to this email; it comes from an unmonitored email address.';
+
+export const sendMail = async (
+	to: string | string[],
+	subject: string,
+	html: string,
+) => {
+	// Auto-generated ids, so two emails sent in the same millisecond can't
+	// overwrite each other (the old Date.now() ids could).
+	await db
+		.collection('mail')
+		.add({ to, message: { subject, html: html + EMAIL_FOOTER } });
 };
 
 export const logFunctionCall = async (
 	functionName: string,
 	user: UserDoc,
-	data: Record<string, number | string | null | boolean>,
+	data: object,
 ) => {
-	db.collection('event_logs').doc(Date.now().toString()).set({
+	await db.collection('event_logs').add({
 		updatedAt: Timestamp.now(),
 		updatedBy: user.email,
 		function: functionName,
