@@ -323,7 +323,7 @@
 				</Collapsible.Trigger>
 				<Collapsible.Content>
 					<Button href="/events/{user.email}">Edit</Button>
-					{#each user.events as event}
+					{#each [...user.events].sort((a, b) => a.localeCompare(b)) as event}
 						{@const maybeTeam = $eventsCollection
 							.find((e) => e.event === event)
 							?.teams.find((t) =>

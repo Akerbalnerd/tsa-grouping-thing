@@ -27,6 +27,7 @@
 	import { downloadAsJSON } from '../../download';
 	import Alert from './Alert.svelte';
 	import EventCard from './EventCard.svelte';
+	import { updateEventTeams } from '$lib/team-updates';
 	import { toast } from 'svelte-sonner';
 
 	const user = userStore(auth);
@@ -364,6 +365,107 @@
 			}}
 		>
 			Lock all events
+		</Button>
+		<Button
+			variant="outline"
+			onclick={async () => {
+				if (
+					!(await fancyConfirm(
+						'Compact team numbers?',
+						'Use this once all eliminations are done and the eliminated teams have been removed. In every event, the remaining teams are renumbered 1, 2, 3, … in their current order (for example, teams 1 and 5 become teams 1 and 2). Rooming and Cardboard Boat are left alone.',
+					))
+				) {
+					return;
+				}
+				let changed = 0;
+				const failed: string[] = [];
+				for (const event of eventData) {
+					// Special events (rooming, cardboard boat) aren't eliminated.
+					if (event.event.startsWith('*')) continue;
+					const needsCompacting = event.teams
+						.map((t) => t.teamNumber)
+						.toSorted((a, b) => a - b)
+						.some((n, i) => n !== i + 1);
+					if (!needsCompacting) continue;
+					try {
+						await updateEventTeams(event.event, (fresh) => {
+							fresh.teams.sort((a, b) => a.teamNumber - b.teamNumber);
+							fresh.teams.forEach((team, i) => {
+								team.teamNumber = i + 1;
+							});
+						});
+						changed++;
+					} catch (err) {
+						console.error(err);
+						failed.push(event.event);
+					}
+				}
+				if (failed.length) {
+					toast.error(`Couldn't compact: ${failed.join(', ')}`);
+				}
+				if (changed) {
+					toast.success(
+						`Renumbered teams in ${changed} event${changed === 1 ? '' : 's'}.`,
+					);
+				} else if (!failed.length) {
+					toast.success('All team numbers were already in order.');
+				}
+			}}
+		>
+			Compact teams
+		</Button>
+		<Button
+			variant="outline"
+			onclick={async () => {
+				if (
+					!(await fancyConfirm(
+						'Assign captains automatically?',
+						"Every team that has members but no captain gets its first member as captain. Teams that already have a captain who is still on the team keep them. Rooming and Cardboard Boat are left alone.",
+					))
+				) {
+					return;
+				}
+				const hasCaptain = (t: EventDoc['teams'][number]) =>
+					!!t.teamCaptain &&
+					t.members.some(
+						(m) => m.email.toLowerCase() === t.teamCaptain?.toLowerCase(),
+					);
+				let assigned = 0;
+				const failed: string[] = [];
+				for (const event of eventData) {
+					if (event.event.startsWith('*')) continue;
+					if (!event.teams.some((t) => t.members.length && !hasCaptain(t)))
+						continue;
+					try {
+						let count = 0;
+						await updateEventTeams(event.event, (fresh) => {
+							count = 0;
+							for (const team of fresh.teams) {
+								if (team.members.length && !hasCaptain(team)) {
+									team.teamCaptain = team.members[0].email;
+									count++;
+								}
+							}
+						});
+						assigned += count;
+					} catch (err) {
+						console.error(err);
+						failed.push(event.event);
+					}
+				}
+				if (failed.length) {
+					toast.error(`Couldn't assign captains in: ${failed.join(', ')}`);
+				}
+				if (assigned) {
+					toast.success(
+						`Assigned ${assigned} captain${assigned === 1 ? '' : 's'}.`,
+					);
+				} else if (!failed.length) {
+					toast.success('Every team already has a captain.');
+				}
+			}}
+		>
+			Auto captain
 		</Button>
 		<Alert />
 		<Button
