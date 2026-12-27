@@ -1,21 +1,11 @@
-# Theme Customization
+# Changing how the site looks
 
-By clicking the "Customize" button in the bottom-left corner of the sidebar, you can bring up a customization popup.
+Click "Customize" near the bottom of the sidebar. Your choices are saved on that device, and only you see them.
 
 ![customization popup](customize.png)
 
-## Color
-
-The colors under the "Color" header are theme colors. This is the color which most buttons will be. The background sometimes is tinted towards that color. The "Random" color makes basically every different UI element a different color. Continuously clicking it will continuously change the color.
-
-## Radius
-
-This is the roundness of elements. A larger number yields rounder elements.
-
-## Mode
-
-Light mode is light, dark mode is dark.
-
-## Background
-
-When a user places a URL in this input, the image will be tiled as a background throughout the app. To add an image, search for an image, right click it, select "Copy image as URL," and paste it into the input. Leaving the input blank will remove the image.
+- **Color:** the colour of buttons and highlights. "Random" picks different colours for everything, and changes each time you click it.
+- **Radius:** how round the corners are.
+- **Mode:** light or dark.
+- **Yellow mode:** try it and see.
+- **Background:** repeats a picture behind the page. Right-click a picture online, copy its image address, and paste it here. Clear the box to remove it.

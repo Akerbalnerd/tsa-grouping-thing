@@ -1,11 +1,12 @@
 # Cardboard Boat
 
-The Cardboard Boat (labelled \*Cardboard Boat) is an event to assist members in creating forming Cardboard Boat teams. The registration for Cardboard Boat is separate from regular event registration and typically occurs via a Google Form which can be submitted at the conference.
+This helps members form Cardboard Boat teams. It's only for planning. The real sign-up is separate, usually a Google Form that you can fill in at the conference.
 
-## Enabling Cardboard Boat
+## Turning it on
 
-You can add the Cardboard Boat event to everybody's home teaming page by clicking the cog icon in the top right of the event and clicking "Show event to everybody."
+On the admin Teams page, click the cog on `*Cardboard Boat` and turn on "Auto-signup everyone". Turn on "Hide in signup page" as well, if it isn't already.
 
-## Functionality
+## How it's different
 
-Fundamentally, the Cardboard Boat event functions identically to a regular event. The only difference is that teams do not have a team captain and teams are able to rename themselves. The teaming site does not have the ability to automatically moderate team names, so admins will have to do so manually.
+- Teams have no captain.
+- Teams choose their own name. The site doesn't check for bad names, so look through them yourself.

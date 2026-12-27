@@ -2,8 +2,10 @@ import { defineConfig } from 'vitepress';
 
 export default defineConfig({
 	lang: 'en-US',
-	title: 'TSA Team Creation Wizard Docs',
+	title: 'JHS TSA Teaming Site Guide',
 	cleanUrls: true,
+	// The practice setup page links to localhost on purpose.
+	ignoreDeadLinks: 'localhostLinks',
 	themeConfig: {
 		socialLinks: [
 			{
@@ -21,8 +23,24 @@ export default defineConfig({
 		},
 		sidebar: [
 			{
-				text: 'Getting Started',
+				text: 'Home',
 				link: '/',
+			},
+			{
+				text: 'For the Maintainer',
+				items: [
+					{ text: 'Start Here', link: '/maintainer/start-here' },
+					{ text: 'How the Site Works', link: '/maintainer/how-it-works' },
+					{ text: 'Practice Setup', link: '/maintainer/setup' },
+					{ text: 'Making Changes', link: '/maintainer/making-changes' },
+					{ text: 'Going Live', link: '/maintainer/going-live' },
+					{ text: 'Where Everything Is', link: '/maintainer/code-map' },
+					{ text: 'The Data', link: '/maintainer/data' },
+					{
+						text: 'When Something Breaks',
+						link: '/maintainer/troubleshooting',
+					},
+				],
 			},
 			{
 				text: 'Member Pages',
@@ -36,7 +54,7 @@ export default defineConfig({
 						link: '/member/teams',
 					},
 					{
-						text: 'Event Signup',
+						text: 'Choosing Events',
 						link: '/member/signup',
 					},
 					{
@@ -52,7 +70,7 @@ export default defineConfig({
 						link: '/member/stats',
 					},
 					{
-						text: 'Theming',
+						text: 'Changing the Look',
 						link: '/member/theming',
 					},
 				],
@@ -61,8 +79,12 @@ export default defineConfig({
 				text: 'Admin Pages',
 				items: [
 					{
-						text: 'Timeline',
+						text: 'Year Timeline',
 						link: '/admin/timeline',
+					},
+					{
+						text: 'Overview',
+						link: '/admin/overview',
 					},
 					{
 						text: 'Teams',
@@ -71,6 +93,10 @@ export default defineConfig({
 					{
 						text: 'Members',
 						link: '/admin/members',
+					},
+					{
+						text: 'Dues and Reminders',
+						link: '/admin/dues-and-reminders',
 					},
 					{
 						text: 'Submissions',
@@ -97,12 +123,20 @@ export default defineConfig({
 						link: '/admin/registration',
 					},
 					{
-						text: 'Resetting the System',
+						text: 'Resetting the Site',
 						link: '/admin/resetting',
 					},
 					{
 						text: 'Backups',
 						link: '/admin/backups',
+					},
+					{
+						text: 'Event Logs',
+						link: '/admin/logs',
+					},
+					{
+						text: 'Check-ins',
+						link: '/admin/checkins',
 					},
 					{
 						text: 'Weird Quirks',

@@ -1,17 +1,9 @@
 # Event Logs
 
-This page shows actions performed by every user for every event. Useful for tracking member complaints or curing curiosity.
+This page shows what members did to teams and when. It's useful when someone says "I never left that team".
 
-It does **NOT** log:
+**It shows** members creating, joining, and leaving teams, requests, captains, notes, boat names, check-ins, and State time slots. It also shows reminder emails and undos by admins.
 
-- Changes people make to their account (name, gender, events, etc.),
-- Changes preformed by admins on the admin teams page,
-- Results changes, or
-- File changes (submission uploads, file uploads).
+**It doesn't show** changes to someone's account or events, results, uploaded files, or changes made by admins on the admin Teams page.
 
-It DOES log:
-
-- All request changes,
-- Rooming changes,
-- Cardboard boat changes (i.e., team name),
-- All team changes (member removal and addition, team captains, etc.).
+To see changes admins made to teams, use [History](./teams.md#history-and-undo) on the event.

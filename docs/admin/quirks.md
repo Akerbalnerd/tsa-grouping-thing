@@ -1,96 +1,60 @@
-# Weird Quirks
+# Weird quirks
 
-This site has many quirks that have to be worked around. These quirks have mostly to do with admin pages as it is better to make board members' lives difficult than make the general member body's live's difficult.
+These look like bugs, but they're either on purpose or known about.
 
-## The admin page is slow
+## Leaving a team doesn't leave the event
 
-Yes.
+Teams and event sign-ups are separate lists. This is on purpose, so nobody loses their event by clicking the wrong button.
 
-## Navigating doesn't work
+- **If you remove someone from a team,** they're still signed up for the event. They show up under "People not in teams".
+- **If you remove someone from an event,** they're still on the team. Their name turns white there.
 
-Refresh the page. This happens after a site update occurs.
-
-## Removing a member from a team doesn't remove them from the event
-
-A member's events and an event's teams are two separate things. Removing a member from an event won't remove them from their former team and vice-versa. This is to prevent people from accidentally leaving an event and losing their team (which is common -- the buttons are quite small). The consequence of this is that, every so often, an admin should go through and delete all white names in teams (outside of rooming). A green name denotes that the member is in the team and has signed up for the event. A white name indicates that the member is in a team and hasn't signed up for the event, so should probably be removed from the team.
-
-If a member has signed up for an event but doesn't have a team, they will be under the "People not in teams" collapsible:
+After an elimination, do both. Now and then, look for white names on teams and remove them. White names are normal in rooming.
 
 ![not in teams](not-in-teams.png)
 
-If an elimination has been completed and the unqualified teams removed, the members still need to be removed from the event. Open the collapsible and click the trash icon.
+Members don't have this problem. When they leave an event, they leave the team too.
 
-## Removing a member from an event doesn't remove them from their former team
+## There are three places for files
 
-See [above](#removing-a-member-from-a-team-doesn-t-remove-them-from-the-event).
+| Place                                         | Direction         | Use it for                                                   |
+| --------------------------------------------- | ----------------- | ------------------------------------------------------------ |
+| [Submissions](./submissions.md)               | Members to admins | Work handed in for our eliminations                          |
+| [Results](./results.md)                       | Admins to members | Rubrics for our eliminations                                 |
+| [Files](./teams.md#returning-files-to-a-team) | Admins to members | Everything else, such as January Qualifier and State rubrics |
 
-::: info
-This only affects admins as users who attempt to leave an event will be prompted to leave their team before leaving an event.
-:::
+## There are three kinds of locks
 
-## Results of teamed events which are completed individually are probably coloured incorrectly
+See [Which lock should I use?](./teams.md#which-lock-should-i-use)
 
-Results are coloured by the number of teams/individuals which can be sent to the State conference. Therefore, the site assumes that eliminations were held with the teams/individuals which would be sent as-is to the state conference. Sometimes this assumption is incorrect.
+## Clicking things does nothing
 
-## There are three ways to distribute files
+Refresh the page. This happens after the site is updated.
 
-Yes, and they exist for different purposes:
+## The admin pages are slow
 
-### Submissions
+They load every member and every team. That's normal.
 
-This should only be used for members getting files to admins, i.e., when members are submitting eliminations material. This is the only way that members should get files to admins.
+## Files don't update by themselves
 
-### Results
-
-This is exclusively for returning rubrics and other result info to members when the results are viewable on the results page (i.e., JHS eliminations and _not_ state results). It is only visible under the "View rubric" button on the results page.
-
-### Files
-
-This is exclusively for returning files which don't fit in the aforementioned categories. This should be used for:
-
-- Returning rubrics from the state/regional conference
-- Returning results from JHS eliminations which can't be returned through the rubrics page as there is no ranking (i.e., the elimination is feedback only).
-
-## It's impossible to change an event's name
-
-Yes. It's to prone to user error later. The best way to change an event name is to delete the old event and create it again with the new name. If you change the event name from the database, _this will not work_. Do not do this.
-
-## There are too many ways to lock things
-
-Yes, but they are all needed. When you open the event settings (cog icon in the top right of each event), there are three locking options:
-
-### Lock event
-
-All actions are prohibited. No one can sign up, leave, or create/leave/join teams for this event.
-
-### Lock team creation when full
-
-The event acts as unlocked. However, when the number of teams hits the maximum number of allowed teams/individuals for that event, no more teams can be created. If the event is individual and all spots have been taken, the event will appear as locked within the [edit events](../member/signup.md) page.
-
-### Lock team creation
-
-Same as before except teams can never be created.
-
-## Team numbers for individual events are weird
-
-Team numbers for individual events are a legacy thing. They don't matter and really shouldn't be used as individual event entries are tracked by member IDs. Just ignore them.
-
-## Requests still exist after a member has joined a team
-
-Yep. Just ignore it.
+Almost everything updates live, but uploaded files don't. Refresh the page or use the refresh button.
 
 ## Team numbers are out of order
 
-The order is determined by the order of which the teams were created, not the team number. Click the "Sort Teams" right above the first team to sort all the teams in the event in numerical order of team number.
+Teams are listed in the order they were made. Click "Sort teams" on the event to sort them by number, or [Compact teams](./teams.md#buttons-at-the-top) to renumber them. Members always see their own team first.
 
-::: note
-Although the "Sort Teams" button sorts the teams in the database, for members, if they are in a team, their team will always be first.
-:::
+## Individual events have team numbers
 
-## Some things update in realtime, others don't
+Ignore them. Individual entries go by the member's ID.
 
-Yep. Deal with it. Sometimes there is a refresh button. Typically, anything to do with files are not realtime, everything else is.
+## Result colours are sometimes wrong
 
-## X doesn't work on mobile
+Green means "goes to State", and the site counts one result as one team. When people compete alone for a team event, as in Technology Bowl, the colours are off.
 
-Yeah, you're probably right. Developing for mobile is a nightmare.
+## Old requests stick around
+
+A request to join can stay after the person joins another team. You can ignore it.
+
+## Something looks wrong on a phone
+
+It probably is. Use a computer for admin pages.

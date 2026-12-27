@@ -1,17 +1,29 @@
 # Rooming
 
-Rooming is just an event with slight restrictions on who can be in a team. Everybody is automatically in the rooming event when the "Show rooming" switch is on. It also provides a button in the top right of the event that will download the rooms in a `.csv` file so you can easily paste it into the rooming template.
+Rooming works like an event, except the "teams" are hotel rooms. It's called `*Rooming` on the admin Teams page.
 
-The rooming event can be shown or hidden with the "Show rooming" toggle directly above the team cards. Typically, you'll want to keep this toggle off until you get closer to state. This switch is different from the "Lock rooming" button as it modifies the visibility of the event to all members, whereas the "Lock rooming" button is independent of the "Show rooming" button, and when toggled, prevents modification of the rooms, even if it is shown to members.
+## Turning it on
 
-## Restrictions
+Click the cog on `*Rooming` and turn on "Show rooming". Everyone who has at least one event can then make rooms. Keep it off until State gets close.
 
-Besides the wording of a few things, the only major difference is who can be in a room with each other. In the member view, members can still create teams/rooms as normal, except the only people they can add to their room must be of the same gender. Non-binary people can be added do any room.
+When the rooms are final, turn on "Lock rooming". People can still see their rooms but can't change them.
 
-## Exporting to Rooming Template
+## Who can room together
 
-For state, a rooming template must be created. However, it as a rather particular format. The Team Creation Wizard provides a way to convert its format into the rooming template.
+Members can only add people of the same gender, which is district policy. The page hides everyone else, but nothing double-checks it behind the scenes, so look over the rooms yourself before you send them in.
 
-Once you have your rooming complete, at the top of the rooming card in the admin page, there is a download button to the left of the delete event button. When you click it, a CSV file will be downloaded. Once it is downloaded, open the file in Excel or some other form of spreadsheeting programme. Copy all of the data provided except for the header row, and paste the data into <!-- cannot be handled by router--> <a href="/Rooming%20template%202025.xlsx" target="_blank">your rooming template</a>\*. Make sure you paste the data into the >= D column, otherwise you will overwrite important information. You'll still need to add chaperones and advisors to this template, but besides that, it should be ready to send. For each room, you will also need to assign a gender to each room.
+::: warning Check non-binary members' rooms by hand
+The site is meant to let non-binary members join any room, but the intake form saves "Non-Binary" as "Non-Disclosed", so that part doesn't work. An admin can add them to the right room.
+:::
 
-\*This rooming template is from 2025, so make sure to update the year. There might be a newer version, but, historically, not much has changed in the template.
+If someone shouldn't be in the list, such as a student rooming with a parent, turn on "Prevent rooming" on their card on the [Members page](./members.md).
+
+## Sending the rooms to State
+
+1. Click the download button at the top of the `*Rooming` card. You get a file called `rooming.csv`.
+2. Open it in Excel, and copy everything except the top row.
+3. Paste it into <a href="/Rooming%20template%202025.xlsx" target="_blank">the rooming template</a>, starting at **column D**. Anything further left would overwrite important information.
+4. Fill in each room's gender, and add the advisors and chaperones.
+5. Email it to your advisor, who forwards it to Washington TSA.
+
+The template is from 2025. Change the year on it, and ask your advisor whether there's a newer one.

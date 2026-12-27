@@ -1,146 +1,103 @@
 # Teams
 
-The admin teams page is fundamentally the same as the member teams page, except admin's can view all teams in all events, and admins can change every aspect of every team and every event.
+This page shows every team in every event, and lets you change all of it. When you can, get members to fix their own teams. They learn how it works, and you avoid mistakes.
 
-## Settings at the top
+## Finding things
 
-### Search filters
+Press `/` to jump to the search box. The button beside it has filters, such as searching by member or showing only events with too many teams.
 
-To the right of the search bar, there is a filter button which drops down to some search filters. They're (hopefully) pretty self-explanatory.
+| Team colour | What it means              |
+| ----------- | -------------------------- |
+| Red         | Too few or too many people |
+| Green       | Full                       |
+| No colour   | In between                 |
 
-### Create new event
+On a team, a **green name** has signed up for the event. A **white name** hasn't, so they may not belong there.
 
-This creates a new event.
+## Buttons at the top
 
-### Disable all team creation
+| Button                    | What it does                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Create new event          | Adds an event                                                                                                 |
+| Disable all team creation | Turns on "Lock team creation **when full**" for every event. Events that aren't full can still get new teams. |
+| Lock all events           | Turns on "Lock event" for every event                                                                         |
+| Compact teams             | Renumbers the teams in each event as 1, 2, 3, and so on. Use it after the eliminated teams are gone.          |
+| Auto captain              | Makes the first member captain on every team without one                                                      |
+| Manage Alert              | Edits the [message on the home page](#home-page-message)                                                      |
+| Reset teams               | **Deletes every team and result.** Only for [the end of the year](./resetting.md).                            |
 
-This toggles the ["Disable team creation" switch](#lock-team-creation) for all events.
+## Which lock should I use?
 
-### Lock all events
+Click the cog on an event to find these.
 
-This locks all events by [locking all events](#lock-event).
+| Lock                         | Join or leave the event? | Make a new team?        | Change a team? |
+| ---------------------------- | ------------------------ | ----------------------- | -------------- |
+| Lock team creation when full | Yes, until it's full     | Only while there's room | Yes            |
+| Lock team creation           | Yes                      | No                      | Yes            |
+| Lock event                   | No                       | No                      | No             |
 
-### Manage alert
+- **After an elimination**, use "Lock team creation when full".
+- **When the list of teams is final** but people may still swap, use "Lock team creation".
+- **For registration**, use "Lock event".
 
-Anything written in this dialog will be present right underneath the "Edit Events" button on the member home page. All markdown is supported (as well as regular HTML -- please don't abuse this).
+For individual events, "Lock team creation" also stops new sign-ups, because signing up makes a team of one.
 
-You can use some special strings to embed some member-specific information:
+There's also a "Lock team" switch on each team, which stops changes to that one.
 
-- Washington id: {{washingtonId}}
-- National id: {{nationalId}}
-- First name: {{firstName}}
-- Last name: {{lastName}}
+## Event switches
 
-::: note
-These strings must be inserted exactly as written above (no extra whitespace or different capitalization). This is because the system effectively preforms a find-and-replace for these strings. If it doesn't work, you probably typed it wrong.
-:::
+These are in the same place, and save as soon as you click them:
 
-You can also use the following string to embed a date:
+- **Auto-signup everyone:** shows the event to every member. It's used for rooming and Cardboard Boat, together with the next one. For rooming, it's called "Show rooming".
+- **Hide in signup page:** removes the event from Edit Events. Anyone already signed up is stuck in it until an admin takes them out.
+- **Online submissions:** lets teams [upload their work](./submissions.md).
+- **Enable event status check-in:** see [Check-ins](./checkins.md).
 
-```html
-<div class="counter">
-	Fri Mar 01 2024 17:00:00 GMT-0800 (Pacific Standard Time)
-</div>
-```
+## Event details
 
-That date in the middle must be a [correctly formatted JavaScript Date string](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date#date_time_string_format).
+These need the **Save** button, except for the automatic lock:
 
-You can also add a copyable with
+- **Event description:** shown under the event's name.
+- **Event points:** 0 to 5. These count toward each member's 10.
+- **Min and max team size**
+- **Max teams per chapter:** how many teams can go to State.
+- **Deadline:** members see a countdown.
+- **Lock team creation automatically at the deadline:** happens within about 15 minutes of the deadline, Pacific time. Save the deadline first.
+- **Event Lead:** the board member in charge, shown to members.
 
-```html
-<span class="copyable">copyable thing here</span>
-```
+**You can't rename an event.** Make a new one with the right name and delete the old one.
 
-### Reset teams
+Events are sorted alphabetically. A `*` at the start of a name puts it first. Don't change the names `*Rooming` or `*Cardboard Boat`, because the site looks for them.
 
-See [resetting](./resetting.md#resetting-the-teams).
+## People without a team
 
-## Team colour coding
+"People not in teams" lists everyone who signed up but has no team. You can email them all, remove one person from the event with the minus button, or remove **all of them** with the red bin.
 
-Teams are colour coded to assist in finding teams that might need adjusting or communicating with.
+"Create team for everyone" appears on individual events when someone who signed up is missing an entry.
 
-If a team is red, the team is either undefiled or overfilled. If the team is undefiled, the team should be talked to so that the minimum team size can be hit. If it is too big, then something happened that shouldn't have. Communicate with the team to remove the necessary amount of people.
+## History and Undo
 
-If a team is green, the team is exactly at the event limit.
+Every change to an event's teams is saved, whether a member or an admin made it. Click "History" on the event to see recent changes and who made them.
 
-If a team has no colour, it is in the middle: not at the event limit, but not undefiled either.
+"Undo" puts **all** of that event's teams back to how they were before that change. Anything that happened later is undone too. You can undo an undo.
 
-## Naming
+The site keeps the last 50 changes for each event and shows the latest 25.
 
-The names of events are largely whatever the event name is. However, as there is no way to manually order the events, as the events are sorted alphabetically, if you want to have an event be at the top, you will have to prefix it with a letter that has a [character code](https://www.ascii-code.com/) which is smaller than all of the other events' first character (in other words, if you want an event to be at the top, prefix it with a "\*").
+## Returning files to a team
 
-## Submissions
+Use this for rubrics from the January Qualifier and State. Drag the files onto the team's card. They appear under "Files" on the team's home page.
 
-You can click "Manage Submissions" to see the submissions for a team. However, it is probably easier to use the [submissions page](./submissions.md).
+Rubrics from our own eliminations go on the [Results page](./results.md) instead.
 
-## Files
+## Home page message
 
-This is best used from returning rubrics which cannot be posted on the [results page](./results.md) (typically from the State conference or January qualifier). You can click "Manage Files" to see and add files. But, by far the easier way to upload files is to drag and drop files from your file explorer on top of the team card (it works with multiple files at a time, too). The system will upload them.
+"Manage Alert" puts a message on everyone's home page. You can use [Markdown](https://www.markdownguide.org/basic-syntax/) and these codes, which turn into each member's own information:
 
-## Editing events
+| Type exactly this                   | Members see         |
+| ----------------------------------- | ------------------- |
+| <code v-pre>{{firstName}}</code>    | Their first name    |
+| <code v-pre>{{lastName}}</code>     | Their last name     |
+| <code v-pre>{{nationalId}}</code>   | Their national ID   |
+| <code v-pre>{{washingtonId}}</code> | Their Washington ID |
 
-Events can be edited by pressing the cog icon to the right of the event name. Doing so will bring up a dialog which will allow you to edit the event.
-
-### Editing event settings
-
-The event settings are toggles that change how members interact with the event. When changed, these toggles will save automatically (you don't need to press the save button at the bottom and can just close the dialog).
-
-Here is how each setting works:
-
-#### Auto-signup everyone
-
-When enabled, all users will automatically be added to this event. It will still appear in the "Change Events" page and member can still sign up for it. This is useful for rooming and cardboard boat, where, when those are needed, members will be signed up so they can create rooms/teams. This should often be used in conjunction with the "Hide in signup page" option.
-
-In rooming, this option wil appear as "Enable Rooming." It functions identically (under the hood, it is actually the same option, just with a different label).
-
-#### Hide in signup page
-
-When this option is enabled, members will no longer be visible in the "Change Events" page. If a member is already signed up for this event and this option is enabled, they will be stuck in this event and an admin will have to manually remove the event. This toggle should be used in conjunction with the "Auto-signup everyone" option for events like rooming and cardboard boat.
-
-#### Lock event
-
-When an event is locked, it will still appear in the "Change events" page, however, it will be greyed out. Members will no longer be able to add/remove the event, and teams cannot be created or changed. Requests can also no longer be made.
-
-This is useful for eliminations. After an elimination is complete, the event can be locked so that registration is easier.
-
-#### Lock team creation when full
-
-This option still allows members to signup/remove this event. However, teams can only be created when the event is not full. When the event has saturated its teams, teams can still be edited.
-
-This is useful for eliminations. After eliminations are complete and people need to hit their minimum event limit, this can be enabled so that people can change their events without causing additional eliminations.
-
-#### Lock team creation
-
-This is the same as above, except teams can no longer be created, even if the event's teams are unsaturated.
-
-#### Online submissions
-
-This toggle allows members to submit files for submissions, typically used for eliminations. See [submissions](./submissions.md) for more information.
-
-### Event Details
-
-These are non-boolean options about the event. After editing, all changes to this section require explicit saving through the "Save" button at the bottom of the dialog. This differs from the toggles as I don't want every keypress to update the database as I get charged of there are too many requests.
-
-#### Event name
-
-The name of the event... what else?
-
-#### Event description
-
-The description is placed directly beneath the event name after a member has signed up for the event. This is useful if there is a special case happening for an elimination (like for coding and tech bowl where the teams are determined by a test).
-
-#### Min team size
-
-The minimum size of a team. Teams can be underneath this limit, but the card will appear as red. Cards that are red should be fixed before registration.
-
-#### Max team size
-
-The number of members in a team cannot exceed this limit.
-
-#### Max teams per chapter
-
-The number of teams that can be created. This has no effect until the "lock team creation when full" toggle is selected, beyond information about the event.
-
-#### Submission description
-
-See [the corresponding page the submissions documentation](./submissions.md#editing-submission-requirements).
+For text with a copy button, use `<span class="copyable">text here</span>`. The "Counter" described in that window doesn't work at the moment.

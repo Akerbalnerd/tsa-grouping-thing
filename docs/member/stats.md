@@ -1,3 +1,13 @@
 # Statistics
 
-Really, the only relevant statistic on this page is the event stuff at the top. If the bar is red, the event requires eliminations as the WA Entry Limit has been exceeded. If it's yellow, eliminations should be considered as the event limit is close. If it's blue, that means no team can be formed as the number of people signed up for the event is fewer than the minimum team size.
+This page has charts about the chapter. It never shows anyone's full name.
+
+The most useful chart is **Event distribution**, which shows how crowded each event is:
+
+| Colour | What it means                                                       |
+| ------ | ------------------------------------------------------------------- |
+| Red    | More people or teams than can go, so the event needs an elimination |
+| Yellow | Getting close to the limit                                          |
+| Blue   | Not enough people yet to make one team                              |
+
+**Point distribution** shows how many points members have signed up for.
