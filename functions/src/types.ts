@@ -52,6 +52,10 @@ export interface Team {
 	checkInSubmittedTime?: Timestamp;
 	checkInSubmittedBy?: BasicUser;
 	random?: boolean;
+	/** The time this team picked, by state schedule entry key. */
+	stateSlots?: Record<string, { start: number; end: number }>;
+	/** Emails of members whose teammates are covering an entry for them. */
+	stateCovered?: Record<string, string[]>;
 }
 
 export interface BasicUser {
@@ -90,4 +94,66 @@ export interface SettingsDoc {
 	chapterId?: string;
 	trackDues?: boolean;
 	probationBlocksTeams?: boolean;
+}
+
+export type ScheduleDay = 'Sun' | 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat';
+
+/**
+ * - `fixed`: be there the whole time
+ * - `slot`: the team signs up for one time slot within it
+ * - `window`: drop in any time (check-ins, tests)
+ * - `info`: nothing to attend (online postings and deadlines)
+ */
+export type ScheduleEntryKind = 'fixed' | 'slot' | 'window' | 'info';
+
+export interface ScheduleEntry {
+	/** Unique within its event, e.g. "SemiFinal Fri". */
+	key: string;
+	label: string;
+	day: ScheduleDay;
+	/** Minutes after midnight, Pacific time. */
+	start: number;
+	end: number;
+	room: string;
+	kind: ScheduleEntryKind;
+}
+
+export interface ScheduleEvent {
+	/** The event's name in Washington TSA's schedule. */
+	name: string;
+	/** The matching event on this site, or '' if there isn't one. */
+	siteEvent: string;
+	entries: ScheduleEntry[];
+}
+
+/** `state_schedule/current`, which members see. */
+export interface StateScheduleDoc {
+	/** First day of the conference, e.g. "2027-04-07". */
+	startDate: string;
+	events: ScheduleEvent[];
+	/** What the last approved PDF said, before any admin edits. */
+	imported?: ScheduleEvent[];
+	sourceUrl?: string;
+	updatedAt: Timestamp;
+	updatedBy: string;
+}
+
+/** `state_schedule_admin/draft`, waiting for an admin to approve it. */
+export interface StateScheduleDraft {
+	startDate: string;
+	events: ScheduleEvent[];
+	imported: ScheduleEvent[];
+	sourceUrl: string;
+	warnings: string[];
+	foundAt: Timestamp;
+}
+
+/** `state_schedule_admin/status` */
+export interface StateScheduleStatus {
+	/** Overrides which page or PDF to check. */
+	sourceUrl?: string;
+	lastCheckedAt?: Timestamp;
+	/** Empty when the last check worked. */
+	lastError?: string;
+	lastHash?: string;
 }

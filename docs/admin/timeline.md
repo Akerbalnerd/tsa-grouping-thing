@@ -20,7 +20,7 @@ Eliminated teams are deleted. ["Lock team creation" is enabled](./teams.md#lock-
 
 ## Late Winter
 
-[Rooming](./rooming.md) and [cardboard boat](./cardboard-boat.md) is enabled for members.
+[Rooming](./rooming.md) and [cardboard boat](./cardboard-boat.md) is enabled for members. The [state schedule](./state-schedule.md) is reviewed and published.
 
 ## Late Winter/early Spring
 

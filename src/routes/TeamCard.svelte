@@ -46,6 +46,7 @@
 	import { DownloadURL, StorageList, UploadTask } from 'sveltefire';
 	import CardboardBoatDialog from './CardboardBoatDialog.svelte';
 	import TeamNotes from './TeamNotes.svelte';
+	import TeamStateTimes from './TeamStateTimes.svelte';
 	import CheckInDialog from './CheckInDialog.svelte';
 
 	let {
@@ -717,6 +718,7 @@
 		</div>
 		{#if team.members.some((m) => m.email.toLowerCase() === ($user?.email?.toLowerCase() ?? ''))}
 			<TeamNotes {event} {team} canEdit />
+			<TeamStateTimes {event} {team} />
 		{/if}
 		<ul>
 			{#each team.members as teamMember (teamMember.email)}

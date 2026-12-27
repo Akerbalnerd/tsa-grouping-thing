@@ -97,6 +97,26 @@ export const editTeamNotes = httpsCallable<
 	BasicResponse
 >(functions, 'editTeamNotes');
 
+export const setStateSlot = httpsCallable<
+	{
+		event: string;
+		teamId: string;
+		key: string;
+		slot: { start: number; end: number } | null;
+	},
+	BasicResponse
+>(functions, 'setStateSlot');
+
+export const setStateCovered = httpsCallable<
+	{ event: string; teamId: string; key: string; covered: boolean },
+	BasicResponse
+>(functions, 'setStateCovered');
+
+export const checkStateScheduleNow = httpsCallable<
+	Record<string, never>,
+	{ result: 'new-draft' | 'up-to-date' }
+>(functions, 'checkStateScheduleNow');
+
 export const restoreTeams = httpsCallable<
 	{ event: string; historyId: string },
 	BasicResponse
