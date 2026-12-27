@@ -1,25 +1,26 @@
 # Backups
 
-Backups are a way to restore information in the case of lost data, whether through accidentally deleting information or technical error.
-
-You can download a backup by clicking the "Download" button in the bottom of the sidebar.
+Click "Download" at the bottom of the sidebar.
 
 ![download backups](download-backups.png)
 
-Two options will come up: CSV and JSON.
+| Type     | What's in it                                                   | Use it for       |
+| -------- | -------------------------------------------------------------- | ---------------- |
+| **JSON** | All members, events, teams, results, and settings              | Real backups     |
+| **CSV**  | Members who have events, with their events but not their teams | Reading in Excel |
 
-## JSON Backups
+Neither one includes uploaded files, event logs, or team history.
 
-JSON backups are the most complete form of backup. It contains all information on every page, outside of uploaded files (rubrics, submissions, files).
+Download a JSON backup every couple of weeks in the fall, and before anything big.
 
-You should try to create backups every couple weeks, especially during the fall where team changes occur often.
-
-In the event of data loss and you need to restore to that backup point, contact Harry at harry underscore allen at outlook dot com with the JSON file.
-
-::: warning
-Restoring from a backup is not perfect. It often looses the most recent changes. Ensure members are aware of this and work with them to fully restore the data.
+::: warning These files are private
+They contain every member's information. Keep them somewhere only the board and advisor can open.
 :::
 
-## CSV Backups
+## Getting data back
 
-This backup is provided as it provides a more readable form of the data. It does not contain all information, rather it only contains member information, as well as their events (not their teams).
+**If teams were changed or deleted,** you don't need a backup. Use [History and Undo](./teams.md#history-and-undo).
+
+**For anything else,** there's no "load backup" button. Someone who's comfortable with code has to read the JSON file and put the data back through Firebase. Harry used to do this. The person to ask now is on [Start here](../maintainer/start-here.md#fill-this-in-during-the-handover).
+
+A backup only goes up to the moment you downloaded it, so anything newer is lost.

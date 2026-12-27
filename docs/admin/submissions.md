@@ -1,21 +1,27 @@
 # Submissions
 
-The submissions page provides a simplified way to grade submissions from in-house eliminations as well as posting those results. It removes the clutter from the admin teams page and reduces it to solely the team members, their submissions, a way to edit the submission description, and a way to post the results. It also hides team member names for fairness (as board members often grade submissions).
+Use this page to grade what teams hand in for our own eliminations.
 
-## Those things at the top
+## Before the elimination
 
-There are some buttons and toggles at the top of the page:
+1. On the admin Teams page, write what teams should hand in under "Submission description".
+2. Turn on "Online submissions" in the event's settings.
+3. Turn it off again when time is up. It doesn't close by itself at the deadline.
 
-### Refresh All
+## Grading
 
-Due to technical limitations outside of my control, the files shown on this page do not refresh live. To refresh the files which you see, click the "Refresh all" button. This will refresh all the files on the page. You can also refresh a specific event with the "Refresh" button under each team.
+Names are hidden so that grading is fair. Turn on "Show team member names" only if you need to.
 
-### Hide teams without submissions
+Each team has a "Submitted" or "Missing" badge, and each event shows how many teams have submitted. You can also:
 
-Some teams sign up for events knowing full well they won't do anything in them. This might lead to a number of teams in an event which don't have events, and might just be clogging up the grading process. Click the "Hide teams without submissions" button to...hide all the teams without submissions.
+- search by event, team number, or name
+- show only teams that are missing work, or hide them
+- download one team's files, or everything for an event
 
-### Show team member names
+New uploads don't appear by themselves. Click "Refresh all" to check for them.
 
-By default, all team members' names are hidden from you -- the judge. This is to ensure fairness -- after all, many judges are board members or parents or advisors and might be biased towards certain teams. Sometimes, though, it is necessary to see which members are in an event. Click this toggle to show all team members' names.
+When you know where a team placed, click "Add result" on its card. See [Results](./results.md).
 
-## Editing submission requirements
+## Changing the instructions
+
+Click "Edit" under "Submission Requirements". If an event has none yet, add them from the admin Teams page.
