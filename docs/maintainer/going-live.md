@@ -31,7 +31,7 @@ There are two halves, and **they go online separately**:
 If a new button gives an error right after an update, one half may have gone online without the other. Check both.
 
 ::: details What about the fork?
-The fork contains the same `deploy.yml` file. As of December 2026 it had never run there: `main` was updated and nothing was recorded. GitHub [turns workflows off in forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) until someone switches them on.
+The fork contains the same `deploy.yml` file, but nothing is deployed from there. As of December 27, 2026, it had never run, even after a merge into `main`, and the fork has no `FIREBASE_TOKEN` secret, so it couldn't sign in to Firebase anyway. GitHub [turns workflows off in forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) until someone switches them on.
 
 **Don't switch it on casually.** If someone turns on Actions in the fork and adds a `FIREBASE_TOKEN` secret, the fork will start changing the **real** Firebase project, while the live website still comes from the original repository.
 :::
