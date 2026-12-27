@@ -9,6 +9,7 @@
 	import { profilePhoto, userDoc } from '$lib/stores';
 	import BookOpenText from '@lucide/svelte/icons/book-open-text';
 	import CalendarCheck from '@lucide/svelte/icons/calendar-check';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import ChartBar from '@lucide/svelte/icons/chart-bar';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
@@ -35,6 +36,11 @@
 			title: 'Edit Events',
 			href: '/events',
 			icon: CalendarCheck,
+		},
+		{
+			title: 'State Schedule',
+			href: '/schedule',
+			icon: CalendarClock,
 		},
 		{
 			title: 'Stats',
@@ -72,6 +78,11 @@
 			title: 'Results',
 			href: '/admin/results',
 			icon: Trophy,
+		},
+		{
+			title: 'State Schedule',
+			href: '/admin/schedule',
+			icon: CalendarClock,
 		},
 		{
 			title: 'Check-ins',

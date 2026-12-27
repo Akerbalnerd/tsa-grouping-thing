@@ -60,6 +60,15 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
     }
+    match /state_schedule/{doc} {
+      // The approved state conference schedule.
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+    match /state_schedule_admin/{doc} {
+      // Schedules waiting for approval, and how the last check went.
+      allow read, write: if isAdmin();
+    }
     match /submission_access/{event} {
       // Maintained by the syncSubmissionAccess function and read by
       // storage.rules (which isn't limited by these rules).

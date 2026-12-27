@@ -9,6 +9,7 @@ import type {
 	DirectoryMember,
 	EventDoc,
 	SettingsDoc,
+	StateScheduleDoc,
 	StatsMember,
 	UserDoc,
 } from './types';
@@ -49,6 +50,8 @@ export let memberDirectory: Readable<DirectoryMember[]>;
 export let statsMembers: Readable<StatsMember[]>;
 export let eventsCollection: ReturnType<typeof collectionStore<EventDoc>>;
 export let settings: ReturnType<typeof docStore<SettingsDoc>>;
+/** The approved state conference schedule; `null` until one is published. */
+export let stateSchedule: Readable<StateScheduleDoc | null | undefined>;
 export const profilePhoto = persisted('profile-photo', '');
 
 user.subscribe(async ($u) => {
@@ -110,6 +113,10 @@ user.subscribe(async ($u) => {
 			($stats) => Object.values($stats?.members ?? {}),
 			[] as StatsMember[],
 		);
+		stateSchedule = docStore<StateScheduleDoc>(
+			db,
+			'state_schedule/current',
+		) as Readable<StateScheduleDoc | null | undefined>;
 		eventsCollection = collectionStore<EventDoc>(db, 'events');
 		settings = docStore<SettingsDoc>(db, 'settings/settings', {
 			enableOnlineSubmissions: false,

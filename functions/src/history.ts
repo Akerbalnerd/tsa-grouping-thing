@@ -54,6 +54,12 @@ export const describeChange = (before: Team[], after: Team[]): string[] => {
 		if ((old.notes ?? '') !== (team.notes ?? '')) {
 			summary.push(`Edited notes for ${label(team)}`);
 		}
+		if (
+			JSON.stringify([old.stateSlots, old.stateCovered]) !==
+			JSON.stringify([team.stateSlots, team.stateCovered])
+		) {
+			summary.push(`Updated state schedule times for ${label(team)}`);
+		}
 		if (old.teamCaptain !== team.teamCaptain && team.teamCaptain) {
 			summary.push(`New captain for ${label(team)}: ${team.teamCaptain}`);
 		}

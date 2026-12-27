@@ -1,5 +1,6 @@
 {
 	"compilerOptions": {
+		"skipLibCheck": true,
 		"rootDir": "./src",
 		"module": "node20",
 		"noImplicitReturns": true,

@@ -44,6 +44,10 @@ export default defineConfig({
 						link: '/member/results',
 					},
 					{
+						text: 'State Schedule',
+						link: '/member/state-schedule',
+					},
+					{
 						text: 'Statistics',
 						link: '/member/stats',
 					},
@@ -75,6 +79,10 @@ export default defineConfig({
 					{
 						text: 'Results',
 						link: '/admin/results',
+					},
+					{
+						text: 'State Schedule',
+						link: '/admin/state-schedule',
 					},
 					{
 						text: 'Rooming',
