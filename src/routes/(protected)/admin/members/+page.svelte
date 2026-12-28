@@ -9,9 +9,16 @@
 	import { fancyConfirm } from '$lib/FancyConfirm.svelte';
 	import { db } from '$lib/firebase';
 	import { probationReasons } from '$lib/probation';
-	import { allUsersCollection, eventsCollection, settings } from '$lib/stores';
+	import { findConflicts, memberCommitments } from '$lib/state-schedule';
+	import {
+		allUsersCollection,
+		eventsCollection,
+		settings,
+		stateSchedule,
+	} from '$lib/stores';
 	import { toast } from 'svelte-sonner';
 	import type { UserDoc } from '$lib/types';
+	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 	import CircleHelp from '@lucide/svelte/icons/circle-help';
 	import Download from '@lucide/svelte/icons/download';
 	import { csvFormat } from 'd3';
@@ -27,6 +34,7 @@
 	import MemberGridCard from './MemberGridCard.svelte';
 	import ReminderDialog from './ReminderDialog.svelte';
 	import { search } from './search.svelte';
+	import { SORTS, sortMembers, type SortKey } from './sort';
 	import TableView from './TableView.svelte';
 
 	let hidePeopleWithoutEvents = $state(false);
@@ -68,7 +76,8 @@
 		);
 		toast.success(`Marked ${matches.length} members as paid.`);
 	};
-	let sortBy = $state<'firstName' | 'lastName'>('firstName');
+	let sortBy = $state<SortKey>('firstName');
+	let sortReversed = $state(false);
 	let view = $state<'grid' | 'list'>('grid');
 
 	watch(
@@ -76,7 +85,6 @@
 		() => {
 			if (view === 'grid') {
 				hidePeopleWithoutEvents = true;
-				sortBy = 'firstName';
 				showRandomSwitch = 'null';
 			}
 		},
@@ -121,6 +129,25 @@
 				(showRandomSwitch === 'true' && user.random) ||
 				showRandomSwitch === 'null',
 		),
+	);
+
+	/** Everyone's state schedule conflicts, by email. */
+	let conflicts = $derived(
+		new Map(
+			$allUsersCollection.map((u) => [
+				u.email,
+				findConflicts(
+					memberCommitments($stateSchedule, $eventsCollection, u.email),
+				),
+			]),
+		),
+	);
+	let sortedMembers = $derived(
+		sortMembers(visibleMembers, sortBy, sortReversed, {
+			events: $eventsCollection,
+			settings: $settings,
+			conflicts,
+		}),
 	);
 </script>
 
@@ -333,14 +360,20 @@
 				<Select.Root
 					disabled={view === 'list'}
 					type="single"
-					bind:value={sortBy}
+					bind:value={
+						() => sortBy,
+						(key) => {
+							sortBy = key;
+							sortReversed = false;
+						}
+					}
 				>
 					<Select.Trigger class="w-[180px]">
-						{sortBy === 'firstName' ? 'First Name' : 'Last Name'}
+						{SORTS[sortBy].label}
 					</Select.Trigger>
 					<Select.Content>
 						<Select.Group>
-							{#each [{ value: 'firstName', label: 'First Name' }, { value: 'lastName', label: 'Last Name' }] as { value, label }}
+							{#each Object.entries(SORTS) as [value, { label }] (value)}
 								<Select.Item {value} {label}>
 									{label}
 								</Select.Item>
@@ -348,6 +381,15 @@
 						</Select.Group>
 					</Select.Content>
 				</Select.Root>
+				<Button
+					variant="outline"
+					disabled={view === 'list'}
+					title="Reverse the order"
+					onclick={() => (sortReversed = !sortReversed)}
+				>
+					<ArrowUpDown />
+					{SORTS[sortBy].orders[sortReversed ? 1 : 0]}
+				</Button>
 			</div>
 		</div>
 
@@ -436,8 +478,8 @@
 		<div
 			class="grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-2 sm:items-start xl:grid-cols-3"
 		>
-			{#each visibleMembers.toSorted( (a, b) => (sortBy === 'firstName' ? a.name : (a.lastName ?? '')).localeCompare(sortBy === 'firstName' ? b.name : (b.lastName ?? '')), ) as user (user.email)}
-				<MemberGridCard {user} />
+			{#each sortedMembers as user (user.email)}
+				<MemberGridCard {user} conflicts={conflicts.get(user.email) ?? []} />
 			{/each}
 		</div>
 	{:else}

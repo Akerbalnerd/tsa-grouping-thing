@@ -25,6 +25,22 @@ Click it to see their events. The number is their team number, and 👑 means th
 
 "Edit" lets you change someone's events. **It ignores all locks and limits, and doesn't change their teams.**
 
+## State conflicts
+
+The "State conflicts" button is under Events on each card. It counts the times at State when a member has to be in two places at once. Click it to see the days, times, and events.
+
+- **Red** means at least one definite conflict. **Amber** means only possible ones, which the right sign-up slots can fix.
+- If a member has marked a conflict as resolved or left a note about it, you see that too. Resolved conflicts aren't counted.
+- Only events where they're on a team are checked. The rest are listed at the bottom.
+
+This needs a published [State Schedule](./state-schedule.md).
+
+## Sorting
+
+In the grid, "Sort by" can put the members you need at the top: on probation, dues not paid, most state conflicts, fewest points, most events without a team, or intake form not completed. You can also sort by name or grade. The button next to it reverses the order.
+
+In the list, click a column's heading instead.
+
 ## Settings for everyone
 
 - **Lock all accounts:** stops members from changing their names, grades, and so on. Use it before registration.

@@ -15,6 +15,7 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { probationReasons } from '$lib/probation';
 	import { eventsCollection, settings, user as userStore } from '$lib/stores';
+	import type { Conflict } from '$lib/state-schedule';
 	import type { UserDoc } from '$lib/types';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 	import CircleHelp from '@lucide/svelte/icons/circle-help';
@@ -22,8 +23,13 @@
 	import ToggleRight from '@lucide/svelte/icons/toggle-right';
 	import UserCog from '@lucide/svelte/icons/user-cog';
 	import { doc, updateDoc } from 'firebase/firestore';
+	import MemberConflicts from './MemberConflicts.svelte';
 
-	let { user, show = true }: { user: UserDoc; show?: boolean } = $props();
+	let {
+		user,
+		conflicts,
+		show = true,
+	}: { user: UserDoc; conflicts: Conflict[]; show?: boolean } = $props();
 
 	const hash = $props.id();
 	const values = $state({
@@ -353,6 +359,7 @@
 					{/each}
 				</Collapsible.Content>
 			</Collapsible.Root>
+			<MemberConflicts {user} {conflicts} />
 		</div>
 	</Card.Content>
 </Card.Root>
