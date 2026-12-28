@@ -34,7 +34,7 @@
 			event.locked ||
 			// user is not signed up for event and has reached max events
 			(!eventMap[event.event] &&
-				($userDoc?.events.length ?? 0) >= MAX_EVENTS) ||
+				($userDoc?.events?.length ?? 0) >= MAX_EVENTS) ||
 			// team creation is locked and it's an individual event which is full
 			(event.teamCreationLocked &&
 				event.maxTeamSize === 1 &&
@@ -70,7 +70,8 @@
 		try {
 			if (
 				event.locked ||
-				(!eventMap[event.event] && ($userDoc?.events.length ?? 0) >= MAX_EVENTS)
+				(!eventMap[event.event] &&
+					($userDoc?.events?.length ?? 0) >= MAX_EVENTS)
 			) {
 				throw new Error('This event can no longer be changed.');
 			}
